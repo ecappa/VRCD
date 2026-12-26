@@ -375,14 +375,14 @@ const MirrorManagement: React.FC<MirrorManagementProps> = ({
               </DialogTrigger>
               <DialogSurface
                 style={{
-                  background: '#050514',
+                  background: 'var(--sd-surface)',
                   border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
                   ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
                   ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
-                  ['--colorNeutralBackground1' as string]: '#050514',
+                  ['--colorNeutralBackground1' as string]: 'var(--sd-surface)',
                   ['--colorNeutralStroke1' as string]: 'rgba(var(--vrcd-neon-raw),0.25)',
                   ['--colorBrandBackground' as string]: 'var(--vrcd-neon)',
-                  ['--colorNeutralForegroundOnBrand' as string]: '#050514'
+                  ['--colorNeutralForegroundOnBrand' as string]: 'var(--sd-surface)'
                 }}
               >
                 <DialogTitle>{'Add New Remote'}</DialogTitle>

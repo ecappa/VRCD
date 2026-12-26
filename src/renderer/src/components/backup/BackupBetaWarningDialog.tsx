@@ -10,7 +10,7 @@ import {
 import { WarningRegular } from '@fluentui/react-icons'
 
 const NEON = 'var(--vrcd-neon)'
-const BG = '#030310'
+const BG = 'var(--sd-surface)'
 const SURFACE_VARS = {
   '--colorNeutralBackground1': BG,
   '--colorNeutralForeground1': NEON,
@@ -64,7 +64,7 @@ const BackupBetaWarningDialog: React.FC<BackupBetaWarningDialogProps> = ({
               fontFamily: 'monospace',
               fontSize: 14,
               fontWeight: 700,
-              color: '#ffaa00',
+              color: 'var(--sd-warning)',
               letterSpacing: '0.06em'
             }}
           >
@@ -80,9 +80,10 @@ const BackupBetaWarningDialog: React.FC<BackupBetaWarningDialogProps> = ({
               lineHeight: 1.7
             }}
           >
-            This is an <strong style={{ color: '#ffaa00' }}>experimental BETA</strong> feature.
-            While I&apos;m doing everything I can to make sure it doesn&apos;t happen, it is{' '}
-            <strong style={{ color: '#ffaa00' }}>
+            This is an <strong style={{ color: 'var(--sd-warning)' }}>experimental BETA</strong>{' '}
+            feature. While I&apos;m doing everything I can to make sure it doesn&apos;t happen, it
+            is{' '}
+            <strong style={{ color: 'var(--sd-warning)' }}>
               POSSIBLE that you could lose your save data
             </strong>
             . Back up anything you truly can&apos;t afford to lose by other means too.

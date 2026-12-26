@@ -11,7 +11,7 @@ import { CheckmarkCircleRegular, DismissCircleRegular, ClockRegular } from '@flu
 import { BackupVerification, BackupReportResult } from '@shared/types'
 
 const NEON = 'var(--vrcd-neon)'
-const BG = '#030310'
+const BG = 'var(--sd-surface)'
 const SURFACE_VARS = {
   '--colorNeutralBackground1': BG,
   '--colorNeutralForeground1': NEON,
@@ -144,7 +144,11 @@ const RestoreVerifyDialog: React.FC<RestoreVerifyDialogProps> = ({
                   <Button
                     appearance="secondary"
                     icon={<DismissCircleRegular />}
-                    style={{ ...btnStyle, color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+                    style={{
+                      ...btnStyle,
+                      color: 'var(--sd-danger)',
+                      borderColor: 'rgba(255,85,85,0.5)'
+                    }}
                     disabled={busy}
                     onClick={() => answer('failed')}
                   >

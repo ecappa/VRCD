@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Spinner } from '@fluentui/react-components'
 import { useDependency } from '../hooks/useDependency'
-import { useDownload } from '../hooks/useDownload'
+import { useCatalogDownloads } from '../hooks/useDownload'
 import { useSettings } from '../hooks/useSettings'
 
 interface DownloadStorageWarningProps {
@@ -23,7 +23,7 @@ const actionButton: React.CSSProperties = {
 
 const DownloadStorageWarning: React.FC<DownloadStorageWarningProps> = ({ onOpenSettings }) => {
   const { isReady: dependenciesReady } = useDependency()
-  const { storageStatus, retryStorage } = useDownload()
+  const { storageStatus, retryStorage } = useCatalogDownloads()
   const { setDownloadPath } = useSettings()
   const [dismissedPath, setDismissedPath] = useState<string | null>(null)
   const [working, setWorking] = useState<'retry' | 'choose' | null>(null)
@@ -131,7 +131,7 @@ const DownloadStorageWarning: React.FC<DownloadStorageWarningProps> = ({ onOpenS
       <div
         style={{
           width: 'min(620px, 94vw)',
-          background: '#030310',
+          background: 'var(--sd-surface)',
           border: '1px solid rgba(var(--vrcd-purple-raw),0.7)',
           borderRadius: '8px',
           padding: '28px 32px',

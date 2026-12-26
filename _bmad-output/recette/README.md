@@ -1,0 +1,7 @@
+# Recette Chromium sur minis
+
+Les captures montrent le renderer réel avec 3 085 jeux synthétiques et un contrat IPC simulé. Les jaquettes génériques sont celles du renderer lorsqu’aucune image locale n’est fournie. La recette couvre les deux thèmes et des fenêtres de 1024, 1280, 1440 et 1920 px. La persistance du thème clair a été testée par rechargement.
+
+Depuis le dépôt avec les dépendances installées, compiler avec `npx vite build --config vite.renderer.config.ts`. Dans une **copie temporaire** de `out/renderer`, dupliquer `index.html` en `recette.html`, ajouter `<script src="./mock-api.js"></script>` comme premier script dans `<head>` de la copie, puis placer `mock-api.js` à côté. Servir cette copie en HTTP sur la boucle locale et ouvrir `recette.html` dans Chromium. La fixture ne va pas dans le build renderer.
+
+En français, sur le tableau avec les 3 085 résultats visibles et la recherche vide, évaluer `mesure.js` dans le navigateur. Le script injecte douze valeurs dans le champ, attend le compteur attendu par observation de la mutation puis le prochain rappel de rendu et une tâche JavaScript, mesure la bascule vers les cartes et compte les éléments montés. Le résultat est une approximation côté navigateur. `mesures-deux-images.json` conserve une série plus conservatrice, avec deux rappels de rendu après détection par sondage. Le marqueur `sidedeck:catalog-ready` est pris au premier rappel de rendu avec des résultats après le chargement.

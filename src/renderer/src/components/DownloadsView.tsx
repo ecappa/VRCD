@@ -1,3 +1,4 @@
+import { notify } from '../design/notify'
 import React, { useState } from 'react'
 import { useDownload } from '../hooks/useDownload'
 import { useAdb } from '../hooks/useAdb'
@@ -153,20 +154,20 @@ const DownloadsView: React.FC<DownloadsViewProps> = ({ onClose }) => {
   const handleInstallFromCompleted = (releaseName: string): void => {
     if (!releaseName || !selectedDevice) {
       console.error('Missing releaseName or selectedDevice for install from completed action')
-      window.alert('Cannot start installation: Missing required information.')
+      notify('Cannot start installation: Missing required information.')
       return
     }
     console.log(`Requesting install from completed for ${releaseName} on ${selectedDevice}`)
     window.api.downloads.installFromCompleted(releaseName, selectedDevice).catch((err) => {
       console.error('Error triggering install from completed:', err)
-      window.alert('Failed to start installation. Please check the main process logs.')
+      notify('Failed to start installation. Please check the main process logs.')
     })
   }
 
   const performUninstall = async (game: GameInfo): Promise<void> => {
     if (!game || !game.packageName || !selectedDevice) {
       console.error('Cannot uninstall: Missing game data, package name, or selected device')
-      window.alert('Cannot uninstall: Missing required information.')
+      notify('Cannot uninstall: Missing required information.')
       return
     }
 
@@ -178,11 +179,11 @@ const DownloadsView: React.FC<DownloadsViewProps> = ({ onClose }) => {
         await loadPackages()
       } else {
         console.error('Uninstall failed')
-        window.alert('Failed to uninstall the game.')
+        notify('Failed to uninstall the game.')
       }
     } catch (err) {
       console.error('Error during uninstall:', err)
-      window.alert('An error occurred during uninstallation.')
+      notify('An error occurred during uninstallation.')
     }
   }
 
@@ -190,7 +191,7 @@ const DownloadsView: React.FC<DownloadsViewProps> = ({ onClose }) => {
     const game = games.find((g) => g.releaseName === item.releaseName)
     if (!game || !game.packageName || !selectedDevice) {
       console.error('Cannot uninstall: Missing game data, package name, or selected device')
-      window.alert('Cannot uninstall: Missing required information.')
+      notify('Cannot uninstall: Missing required information.')
       return
     }
 

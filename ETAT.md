@@ -1,9 +1,9 @@
-# ETAT — SideDeck (front adulte de VR CyberDeck)
+# État de SideDeck
 
-- Mise à jour : 2026-12-26 10:50 (EST) — création par Éric/OpenCode
-- Objectif : fork de `DeliciousMeatPop/VRCD` v2.2.0, refonte **renderer seul** (cœur main/preload/window.api intact), design paramétrable, perfs maximales, effets sobres, packaging hybride AppImage, déploiement sur winpitoune quand stable.
-- Bras : Claude (worker Orca pilote) sur le Mac ; déploiement `ssh winpitoune`.
-- Cadre : BMad v7.3.0 installé (`_bmad/`, `_bmad-output/`, `.claude/skills/bmad-*`), directives dans `docs/DIRECTIVES-PILOTE.md`, `AGENTS.md`, `_bmad/custom/rules.toml`. Specs : `docs/20261226-specs-refonte-front-vrcd-antigravity.md`.
-- Fait (avant le pilote) : dépôt cloné sur `sidedeck/front-v1` (base amont `7ea4ded`), spec copiée, directives injectées.
-- Reste : plan BMad (brief, UX, archi, tickets), implémentation par lots, tests, recette visuelle, AppImage hybride, déploiement winpitoune, rapport `_bmad-output/livraison-v1.md`.
-- Garde-fous : ne pas toucher VR CyberDeck en cours sur winpitoune ; pas de dépense ; pas de PR GitHub sans accord.
+**26 décembre 2026, America/Toronto.** Branche `sidedeck/front-v1`, base VRCD v2.2.0. Candidature renderer vérifiée sur minis avec IPC simulé.
+
+- Plan BMad dans `_bmad-output/planning-artifacts/` et cinq lots dans `_bmad-output/implementation-artifacts/tickets.md`.
+- Shell, thèmes et réglages, catalogue virtualisé, recherche préindexée, inspecteur latéral, file de transferts découplée et console ADB dans `src/renderer/`.
+- `npm run typecheck`, `npm run lint` et `npm test` passent. 105 tests et 18 fichiers, avec avertissements de lint. `npx vite build --config vite.renderer.config.ts` produit `out/renderer/`.
+- Recette Chromium avec 3 085 entrées simulées dans `_bmad-output/recette/`. La série principale donne 33,4 ms p95 en recherche et 30 cartes montées à 1440 px. La seconde méthode donne 50,7 ms p95.
+- Rapport `_bmad-output/livraison-v1.md`. Relecture indépendante et essais matériels encore attendus. Éric et OpenCode prennent en charge e18, le paquet hybride AppImage et le déploiement sur winpitoune.

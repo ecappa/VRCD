@@ -27,8 +27,8 @@ const OLD_KEYS = [
 const DEFAULTS: TablePreferences = {
   rowDensity: 50,
   alternatingRows: true,
-  evenRowColor: '#050514',
-  oddRowColor: 'rgba(57,255,20,0.06)',
+  evenRowColor: 'var(--sd-surface)',
+  oddRowColor: 'var(--sd-canvas)',
   viewMode: 'table',
   cardSize: 50,
   cardSortKey: 'name',
@@ -55,6 +55,8 @@ function load(): TablePreferences {
       if (parsed.cardSortDir !== 'asc' && parsed.cardSortDir !== 'desc') parsed.cardSortDir = 'asc'
       if (parsed.tableSortDir !== 'asc' && parsed.tableSortDir !== 'desc')
         parsed.tableSortDir = 'asc'
+      if (parsed.evenRowColor === '#050514') parsed.evenRowColor = DEFAULTS.evenRowColor
+      if (parsed.oddRowColor === 'rgba(57,255,20,0.06)') parsed.oddRowColor = DEFAULTS.oddRowColor
       return { ...DEFAULTS, ...parsed }
     }
   } catch {

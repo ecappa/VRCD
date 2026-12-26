@@ -31,7 +31,7 @@ const UninstallWarningDialog: React.FC<UninstallWarningDialogProps> = ({
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: '#030310',
+          background: 'var(--sd-surface)',
           border: '1px solid rgba(255,85,85,0.5)',
           maxWidth: '520px',
           width: '92vw',
@@ -44,7 +44,7 @@ const UninstallWarningDialog: React.FC<UninstallWarningDialogProps> = ({
         <div
           style={{
             fontSize: '18px',
-            color: '#ff5555',
+            color: 'var(--sd-danger)',
             letterSpacing: '0.1em',
             fontWeight: 700,
             textAlign: 'center',
@@ -67,7 +67,7 @@ const UninstallWarningDialog: React.FC<UninstallWarningDialogProps> = ({
         >
           Uninstalling <strong>{appName}</strong> will remove the app from the headset
           <br />
-          <strong style={{ color: '#ff5555' }}>
+          <strong style={{ color: 'var(--sd-danger)' }}>
             and erase its save data, progress, and settings.
           </strong>
           <br />
@@ -83,7 +83,7 @@ const UninstallWarningDialog: React.FC<UninstallWarningDialogProps> = ({
             marginBottom: '16px',
             padding: '10px 12px',
             fontSize: '12px',
-            color: deleteFiles ? '#ff5555' : 'rgba(var(--vrcd-neon-raw),0.7)',
+            color: deleteFiles ? 'var(--sd-danger)' : 'rgba(var(--vrcd-neon-raw),0.7)',
             cursor: 'pointer',
             background: deleteFiles ? 'rgba(255,85,85,0.08)' : 'rgba(var(--vrcd-neon-raw),0.04)',
             border: `1px solid ${deleteFiles ? 'rgba(255,85,85,0.3)' : 'rgba(var(--vrcd-neon-raw),0.12)'}`,
@@ -95,7 +95,7 @@ const UninstallWarningDialog: React.FC<UninstallWarningDialogProps> = ({
             type="checkbox"
             checked={deleteFiles}
             onChange={(e) => setDeleteFiles(e.target.checked)}
-            style={{ accentColor: '#ff5555', marginTop: '2px', flexShrink: 0 }}
+            style={{ accentColor: 'var(--sd-danger)', marginTop: '2px', flexShrink: 0 }}
           />
           <div style={{ lineHeight: 1.5 }}>
             Also delete downloaded game files
@@ -117,7 +117,7 @@ const UninstallWarningDialog: React.FC<UninstallWarningDialogProps> = ({
             style={{
               background: 'transparent',
               border: '2px solid rgba(255,85,85,0.7)',
-              color: '#ff5555',
+              color: 'var(--sd-danger)',
               fontFamily: 'var(--vrcd-font-mono)',
               fontSize: '13px',
               letterSpacing: '0.1em',

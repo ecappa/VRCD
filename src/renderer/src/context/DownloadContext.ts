@@ -21,3 +21,5 @@ export interface DownloadContextType {
 }
 
 export const DownloadContext = createContext<DownloadContextType | undefined>(undefined)
+
+export const CatalogDownloadsContext = createContext<DownloadContextType | undefined>(undefined)

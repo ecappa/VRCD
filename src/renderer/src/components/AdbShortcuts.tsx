@@ -22,8 +22,6 @@ interface PresetCategory {
 
 interface AdbShortcutsProps {
   onRun: (command: string) => void
-  /** Runs the (hidden) safety check fix macro. */
-  onSafetyFix?: () => void
   disabled?: boolean
 }
 
@@ -336,7 +334,7 @@ const ShortcutEditor: React.FC<ShortcutEditorProps> = ({ initial, onSave, onCanc
   const [command, setCommand] = useState(initial?.command ?? '')
 
   const inputStyle: React.CSSProperties = {
-    background: '#000008',
+    background: 'var(--sd-canvas)',
     border: `1px solid ${NEON_DIM}`,
     color: NEON,
     fontFamily: 'var(--vrcd-font-mono)',
@@ -367,7 +365,7 @@ const ShortcutEditor: React.FC<ShortcutEditorProps> = ({ initial, onSave, onCanc
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: '#030310',
+          background: 'var(--sd-surface)',
           border: `1px solid rgba(var(--vrcd-neon-raw),0.45)`,
           borderRadius: '6px',
           padding: '20px 22px',
@@ -453,7 +451,7 @@ const ShortcutEditor: React.FC<ShortcutEditorProps> = ({ initial, onSave, onCanc
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-const AdbShortcuts: React.FC<AdbShortcutsProps> = ({ onRun, onSafetyFix, disabled }) => {
+const AdbShortcuts: React.FC<AdbShortcutsProps> = ({ onRun, disabled }) => {
   const [custom, setCustom] = useState<CustomShortcut[]>(() => readCustom())
   const [collapsed, setCollapsed] = useState(() => readCollapsed())
   const [editorOpen, setEditorOpen] = useState(false)
@@ -587,29 +585,6 @@ const AdbShortcuts: React.FC<AdbShortcutsProps> = ({ onRun, onSafetyFix, disable
                 ))}
               </div>
             ))}
-
-            {onSafetyFix && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    color: 'rgba(var(--vrcd-neon-raw),0.45)',
-                    fontSize: '10px',
-                    letterSpacing: '0.16em',
-                    minWidth: '90px',
-                    flexShrink: 0
-                  }}
-                >
-                  SAFETY
-                </span>
-                <Pill
-                  onClick={onSafetyFix}
-                  disabled={disabled}
-                  title="Disable Meta's app safety binary check so ports and modded APKs aren't flagged. Runs 9 commands; only the result is shown."
-                >
-                  SAFETY CHECK FIX
-                </Pill>
-              </div>
-            )}
 
             <div
               style={{

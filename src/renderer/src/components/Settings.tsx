@@ -1,6 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
-import CreditsDialog from './CreditsDialog'
-import '../assets/credits-dialog.css'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Card,
   CardHeader,
@@ -30,22 +28,18 @@ import {
   ShareRegular,
   DocumentTextRegular,
   CopyRegular,
-  EditRegular,
-  ChevronDownRegular,
-  ChevronUpRegular
+  EditRegular
 } from '@fluentui/react-icons'
 import { useSettings } from '../hooks/useSettings'
 import { useGames } from '../hooks/useGames'
 import { useLogs } from '../hooks/useLogs'
 import { useAdb } from '../hooks/useAdb'
-import {
-  useExtrasSettings,
-  FONT_FAMILY_OPTIONS,
-  FontFamilyChoice
-} from '../hooks/useExtrasSettings'
+import { useExtrasSettings } from '../hooks/useExtrasSettings'
 import BackupBetaWarningDialog from './backup/BackupBetaWarningDialog'
-import BackupPanel from './backup/BackupPanel'
-import { useSoundEffects, SOUND_NAMES } from '../hooks/useSoundEffects'
+import AppearancePanel from '../design/AppearancePanel'
+import { useLabels } from '../design/theme'
+import { UpdateNotification } from './UpdateNotification'
+import MirrorManagement from './MirrorManagement'
 import type { DownloadProxySettings, TrailerScanProgress, TrailerScanResult } from '@shared/types'
 
 // Supported speed units with conversion factors to KB/s
@@ -78,7 +72,7 @@ const useStyles = makeStyles({
     height: 'calc(92vh - 48px)',
     overflowY: 'auto',
     padding: '24px 32px',
-    backgroundColor: '#050514',
+    backgroundColor: 'var(--sd-surface)',
     boxSizing: 'border-box'
   },
   contentContainer: {
@@ -571,803 +565,112 @@ const ResetAppDataSettings: React.FC = () => {
   )
 }
 
-// ─── Extra Systems (consolidated) ────────────────────────────────────────────
-const switchVars = {
-  '--colorBrandBackground': 'var(--vrcd-neon)',
-  '--colorBrandBackgroundHover': 'rgba(var(--vrcd-neon-raw),0.8)',
-  '--colorBrandBackgroundPressed': 'rgba(var(--vrcd-neon-raw),0.6)',
-  '--colorCompoundBrandBackground': 'var(--vrcd-neon)',
-  '--colorCompoundBrandBackgroundHover': 'rgba(var(--vrcd-neon-raw),0.8)'
-} as React.CSSProperties
-
-const switchVarsPurple = {
-  '--colorBrandBackground': 'var(--vrcd-purple)',
-  '--colorBrandBackgroundHover': 'rgba(var(--vrcd-purple-raw),0.8)',
-  '--colorBrandBackgroundPressed': 'rgba(var(--vrcd-purple-raw),0.6)',
-  '--colorCompoundBrandBackground': 'var(--vrcd-purple)',
-  '--colorCompoundBrandBackgroundHover': 'rgba(var(--vrcd-purple-raw),0.8)'
-} as React.CSSProperties
-
-interface ToggleRowProps {
-  label: string
-  description: string
-  checked: boolean
-  onChange: (v: boolean) => void
-  danger?: boolean
-  purple?: boolean
-}
-
-const ToggleRow: React.FC<ToggleRowProps> = ({ label, description, checked, onChange, purple }) => (
-  <div
-    style={{
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '4px',
-      padding: '8px 0',
-      borderBottom: '1px solid rgba(var(--vrcd-neon-raw),0.06)'
-    }}
-  >
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-      <div style={purple ? switchVarsPurple : switchVars}>
-        <Switch checked={checked} onChange={(_, d) => onChange(d.checked)} />
-      </div>
-      <span
-        style={{
-          color: purple ? 'var(--vrcd-purple)' : 'var(--vrcd-neon)',
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          letterSpacing: '0.04em'
-        }}
-      >
-        {label}
-      </span>
-    </div>
-    <span
-      style={{
-        color: 'rgba(var(--vrcd-neon-raw),0.38)',
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        lineHeight: 1.5,
-        paddingLeft: '52px'
-      }}
-    >
-      {description}
-    </span>
-  </div>
-)
-
-const ExtraSystemsSettings: React.FC = () => {
+function DevicePreferences(): React.JSX.Element {
+  const t = useLabels()
   const {
-    showIntro,
-    setShowIntro,
-    showBreach,
-    setShowBreach,
-    showMatrixShell,
-    setShowMatrixShell,
-    disableAllExtras,
-    setDisableAllExtras,
-    disableAutoUpdate,
-    setDisableAutoUpdate,
-    fontScale,
-    setFontScale,
-    deleteOnRemove,
-    setDeleteOnRemove,
     disableSideloading,
     setDisableSideloading,
-    colorblindMode,
-    setColorblindMode,
-    accentColor,
-    setAccentColor,
-    fontFamily,
-    setFontFamily,
     skipUninstallWarning,
     setSkipUninstallWarning,
     backupBetaAgreed,
     setBackupBetaAgreed
   } = useExtrasSettings()
-
-  const [backupBetaWarnOpen, setBackupBetaWarnOpen] = useState(false)
-
-  const {
-    enabled: soundEnabled,
-    volume: soundVolume,
-    loaded: soundLoaded,
-    perName: soundPerName,
-    setEnabled: setSoundEnabled,
-    setVolume: setSoundVolume,
-    setPerName: setSoundPerName,
-    play: playSfx
-  } = useSoundEffects()
-  const anySoundLoaded = SOUND_NAMES.some((n) => soundLoaded[n])
-
-  const [maxConcurrent, setMaxConcurrentState] = useState<number>(3)
-  const [existingDlAction, setExistingDlActionState] = useState<'ask' | 'reinstall' | 'redownload'>(
-    'ask'
-  )
-  useEffect(() => {
-    window.api.settings
-      .getExistingDownloadAction()
-      .then(setExistingDlActionState)
-      .catch(() => {
-        /* ignore */
-      })
-  }, [])
-  const handleSetExistingDlAction = (v: 'ask' | 'reinstall' | 'redownload'): void => {
-    setExistingDlActionState(v)
-    window.api.settings.setExistingDownloadAction(v).catch(() => {
-      /* ignore */
-    })
-  }
-  useEffect(() => {
-    window.api.settings
-      .getMaxConcurrentDownloads()
-      .then(setMaxConcurrentState)
-      .catch(() => {
-        /* ignore */
-      })
-  }, [])
-  const handleSetMaxConcurrent = (n: number): void => {
-    setMaxConcurrentState(n)
-    window.api.settings.setMaxConcurrentDownloads(n).catch(() => {
-      /* ignore */
-    })
-  }
-
-  const neonOptionBtn = (active: boolean): React.CSSProperties => ({
-    background: active ? 'rgba(var(--vrcd-neon-raw),0.12)' : 'transparent',
-    border: `1px solid ${active ? 'var(--vrcd-neon)' : 'rgba(var(--vrcd-neon-raw),0.25)'}`,
-    color: active ? 'var(--vrcd-neon)' : 'rgba(var(--vrcd-neon-raw),0.5)',
-    fontFamily: 'monospace',
-    fontSize: '11px',
-    padding: '4px 10px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    letterSpacing: '0.06em',
-    boxShadow: active ? '0 0 8px rgba(var(--vrcd-neon-raw),0.2)' : 'none'
-  })
-
+  const [confirmBackup, setConfirmBackup] = useState(false)
   return (
-    <div style={{ padding: '4px 4px 8px', display: 'flex', flexDirection: 'column', gap: '0' }}>
-      {/* Master kill-switch */}
-      <ToggleRow
-        purple
-        label="⚡ Disable ALL Extras"
-        description="Kills intro animation, breach sequence, and matrix shell in one switch. Bare-minimum mode."
-        checked={disableAllExtras}
-        onChange={setDisableAllExtras}
-      />
-
-      {/* Individual toggles */}
-      <div
-        style={{
-          opacity: disableAllExtras ? 0.35 : 1,
-          pointerEvents: disableAllExtras ? 'none' : 'auto',
-          display: 'flex',
-          flexDirection: 'column'
-        }}
-      >
-        <ToggleRow
-          label="Show intro animation on launch"
-          description="Hacker-console boot sequence shown each time the app opens. ~10 seconds."
-          checked={showIntro}
-          onChange={setShowIntro}
-        />
-        <ToggleRow
-          label="Show breach sequence on device connect"
-          description="TARGET LOCK terminal animation when connecting to a device."
-          checked={showBreach}
-          onChange={setShowBreach}
-        />
-        <ToggleRow
-          label="Show matrix intro in ADB shell"
-          description="Matrix rain + 'Follow the white rabbit' animation before the ADB shell opens."
-          checked={showMatrixShell}
-          onChange={setShowMatrixShell}
-        />
-      </div>
-
-      {/* Auto-update */}
-      <ToggleRow
-        purple
-        label="Disable auto-update check on launch"
-        description="Prevents the app from checking GitHub for updates when it starts. You can still update manually."
-        checked={disableAutoUpdate}
-        onChange={setDisableAutoUpdate}
-      />
-
-      {/* Sideloading */}
-      <ToggleRow
-        purple
-        label="Disable Sideloading"
-        description="Hides all Install/Uninstall/Reinstall/Update buttons. Downloads still work. Useful for sharing the app without install access."
+    <div className="sd-settings-group">
+      <h2>{t('Installation et sauvegardes', 'Installation and backups')}</h2>
+      <Switch
+        label={t('Désactiver l’installation manuelle', 'Disable sideloading')}
         checked={disableSideloading}
-        onChange={setDisableSideloading}
+        onChange={(_, data) => setDisableSideloading(data.checked)}
       />
-
-      {/* Uninstall warning */}
-      <ToggleRow
-        purple
-        label="Show uninstall warning"
-        description="Confirm before uninstalling an app, since uninstalling erases its save data, progress, and settings on the headset."
+      <Switch
+        label={t('Confirmer la désinstallation', 'Confirm uninstall')}
         checked={!skipUninstallWarning}
-        onChange={(v) => setSkipUninstallWarning(!v)}
+        onChange={(_, data) => setSkipUninstallWarning(!data.checked)}
       />
-
-      {/* Save Backups (BETA) consent */}
-      <ToggleRow
-        purple
-        label="Enable Save Backups (BETA)"
-        description="Experimental save backup & restore. It IS possible you could lose your save — you must accept that risk to enable it. While off, all backup controls stay greyed out."
+      <Switch
+        label={t('Activer les sauvegardes bêta', 'Enable beta backups')}
         checked={backupBetaAgreed}
-        onChange={(v) => (v ? setBackupBetaWarnOpen(true) : setBackupBetaAgreed(false))}
+        onChange={(_, data) => (data.checked ? setConfirmBackup(true) : setBackupBetaAgreed(false))}
       />
       <BackupBetaWarningDialog
-        open={backupBetaWarnOpen}
+        open={confirmBackup}
+        onCancel={() => setConfirmBackup(false)}
         onAgree={() => {
           setBackupBetaAgreed(true)
-          setBackupBetaWarnOpen(false)
+          setConfirmBackup(false)
         }}
-        onCancel={() => setBackupBetaWarnOpen(false)}
       />
-
-      {/* Colorblind mode */}
-      <ToggleRow
-        purple
-        label="Colorblind Mode"
-        description="Swaps neon green → white and purple → dark. Improves contrast for red-green color vision deficiency. Takes effect immediately."
-        checked={colorblindMode}
-        onChange={setColorblindMode}
-      />
-
-      {/* Accent color */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'monospace',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          Accent Color
-        </span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <input
-            type="color"
-            value={accentColor ?? '#39ff14'}
-            onChange={(e) => setAccentColor(e.target.value)}
-            style={{
-              width: '36px',
-              height: '28px',
-              padding: '2px',
-              border: '1px solid rgba(var(--vrcd-neon-raw),0.4)',
-              borderRadius: '4px',
-              background: 'transparent',
-              cursor: 'pointer'
-            }}
-          />
-          <span
-            style={{
-              color: 'rgba(var(--vrcd-neon-raw),0.7)',
-              fontFamily: 'monospace',
-              fontSize: '11px'
-            }}
-          >
-            {accentColor ?? '#39ff14 (default)'}
-          </span>
-          {accentColor && (
-            <button
-              onClick={() => setAccentColor(null)}
-              style={{
-                background: 'transparent',
-                border: '1px solid rgba(var(--vrcd-neon-raw),0.3)',
-                color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                fontFamily: 'monospace',
-                fontSize: '10px',
-                padding: '2px 8px',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                letterSpacing: '0.06em'
-              }}
-            >
-              reset
-            </button>
-          )}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.35)',
-            fontFamily: 'monospace',
-            fontSize: '11px'
-          }}
-        >
-          Changes the neon accent color across the whole UI. Takes effect immediately.
-        </span>
-      </div>
-
-      {/* Font family */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'var(--vrcd-font-mono)',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          Font
-        </span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-          {(Object.keys(FONT_FAMILY_OPTIONS) as FontFamilyChoice[]).map((key) => {
-            const opt = FONT_FAMILY_OPTIONS[key]
-            const active = fontFamily === key
-            return (
-              <button
-                key={key}
-                onClick={() => setFontFamily(key)}
-                title={opt.hint}
-                style={{
-                  background: active ? 'rgba(var(--vrcd-neon-raw),0.12)' : 'transparent',
-                  border: `1px solid ${active ? 'var(--vrcd-neon)' : 'rgba(var(--vrcd-neon-raw),0.25)'}`,
-                  color: active ? 'var(--vrcd-neon)' : 'rgba(var(--vrcd-neon-raw),0.7)',
-                  fontFamily: opt.stack,
-                  fontSize: '12px',
-                  padding: '8px 14px',
-                  borderRadius: '4px',
-                  cursor: 'pointer',
-                  letterSpacing: '0.04em',
-                  boxShadow: active ? '0 0 8px rgba(var(--vrcd-neon-raw),0.2)' : 'none',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  gap: '2px',
-                  minWidth: '140px',
-                  textAlign: 'left'
-                }}
-              >
-                <span style={{ fontWeight: 700, letterSpacing: '0.06em' }}>{opt.label}</span>
-                <span style={{ fontSize: '10px', opacity: 0.7 }}>The quick brown fox</span>
-              </button>
-            )
-          })}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.35)',
-            fontFamily: 'monospace',
-            fontSize: '11px'
-          }}
-        >
-          Switch the monospace font used across the app. Pick something easier to read if Courier
-          New is hard on your eyes.
-        </span>
-      </div>
-
-      {/* Sound effects */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'var(--vrcd-font-mono)',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          Sound Effects
-        </span>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
-          <Switch
-            checked={soundEnabled}
-            onChange={(_, d) => setSoundEnabled(!!d.checked)}
-            label={soundEnabled ? 'ON' : 'OFF'}
-          />
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              flex: 1,
-              minWidth: '200px'
-            }}
-          >
-            <span
-              style={{
-                color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                fontFamily: 'monospace',
-                fontSize: '11px',
-                minWidth: '50px'
-              }}
-            >
-              VOLUME
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={1}
-              value={Math.round(soundVolume * 100)}
-              onChange={(e) => setSoundVolume(parseInt(e.target.value, 10) / 100)}
-              disabled={!soundEnabled}
-              style={{ flex: 1, accentColor: 'var(--vrcd-neon)' }}
-            />
-            <span
-              style={{
-                color: 'rgba(var(--vrcd-neon-raw),0.7)',
-                fontFamily: 'monospace',
-                fontSize: '11px',
-                minWidth: '36px',
-                textAlign: 'right'
-              }}
-            >
-              {Math.round(soundVolume * 100)}%
-            </span>
-          </div>
-          <button
-            onClick={() => playSfx('click')}
-            disabled={!soundEnabled || !soundLoaded.click}
-            style={{
-              background: 'transparent',
-              border: '1px solid rgba(var(--vrcd-neon-raw),0.4)',
-              color: 'var(--vrcd-neon)',
-              fontFamily: 'var(--vrcd-font-mono)',
-              fontSize: '11px',
-              padding: '4px 12px',
-              borderRadius: '4px',
-              cursor: !soundEnabled || !soundLoaded.click ? 'not-allowed' : 'pointer',
-              opacity: !soundEnabled || !soundLoaded.click ? 0.4 : 1,
-              letterSpacing: '0.06em'
-            }}
-          >
-            TEST
-          </button>
-        </div>
-
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '4px',
-            marginTop: '4px',
-            padding: '8px 12px',
-            background: 'rgba(var(--vrcd-neon-raw),0.04)',
-            border: '1px solid rgba(var(--vrcd-neon-raw),0.15)',
-            borderRadius: '4px',
-            fontFamily: 'monospace',
-            fontSize: '11px'
-          }}
-        >
-          <div
-            style={{
-              color: 'rgba(var(--vrcd-neon-raw),0.55)',
-              letterSpacing: '0.1em',
-              marginBottom: '4px'
-            }}
-          >
-            {'// LOADED FILES'}
-          </div>
-          {SOUND_NAMES.map((name) => {
-            const isLoaded = !!soundLoaded[name]
-            const isEnabled = soundPerName[name] !== false
-            return (
-              <div key={name} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button
-                  disabled={!soundEnabled || !isLoaded}
-                  onClick={() => setSoundPerName(name, !isEnabled)}
-                  title={isEnabled ? `Disable ${name}` : `Enable ${name}`}
-                  style={{
-                    width: '32px',
-                    height: '16px',
-                    borderRadius: '8px',
-                    border: 'none',
-                    cursor: !soundEnabled || !isLoaded ? 'not-allowed' : 'pointer',
-                    background:
-                      isEnabled && soundEnabled && isLoaded
-                        ? 'var(--vrcd-neon)'
-                        : 'rgba(var(--vrcd-neon-raw),0.2)',
-                    opacity: !soundEnabled ? 0.4 : 1,
-                    flexShrink: 0,
-                    transition: 'background 0.2s',
-                    position: 'relative'
-                  }}
-                >
-                  <span
-                    style={{
-                      position: 'absolute',
-                      top: '2px',
-                      left: isEnabled && soundEnabled && isLoaded ? '18px' : '2px',
-                      width: '12px',
-                      height: '12px',
-                      borderRadius: '50%',
-                      background: '#000',
-                      transition: 'left 0.2s',
-                      display: 'block'
-                    }}
-                  />
-                </button>
-                <span
-                  style={{
-                    flex: 1,
-                    color: isLoaded
-                      ? isEnabled
-                        ? 'var(--vrcd-neon)'
-                        : 'rgba(var(--vrcd-neon-raw),0.4)'
-                      : 'rgba(255,68,68,0.7)'
-                  }}
-                >
-                  {name}.{`{wav,mp3,ogg}`}
-                </span>
-                <span
-                  style={{
-                    color: isLoaded
-                      ? isEnabled
-                        ? 'rgba(var(--vrcd-neon-raw),0.6)'
-                        : 'rgba(var(--vrcd-neon-raw),0.3)'
-                      : 'rgba(255,68,68,0.5)',
-                    minWidth: '70px',
-                    textAlign: 'right'
-                  }}
-                >
-                  {isLoaded ? (isEnabled ? '✓ enabled' : '— disabled') : '— missing'}
-                </span>
-              </div>
-            )
-          })}
-        </div>
-
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.45)',
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            lineHeight: 1.5
-          }}
-        >
-          {anySoundLoaded
-            ? 'Sounds play on button clicks (click), the boot intro typing (type), and the ADB shell matrix load (matrix).'
-            : 'No sound files loaded. Drop click.wav, type.wav, or matrix.wav into one of these folders to enable:'}
-        </span>
-        <ul
-          style={{
-            margin: 0,
-            paddingLeft: '20px',
-            color: 'rgba(var(--vrcd-neon-raw),0.55)',
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            lineHeight: 1.6
-          }}
-        >
-          <li>
-            your user-data folder → <code style={{ color: 'var(--vrcd-neon)' }}>sounds/</code> (no
-            rebuild needed)
-          </li>
-          <li>
-            repo → <code style={{ color: 'var(--vrcd-neon)' }}>resources/sounds/</code> (bundled
-            into the build)
-          </li>
-        </ul>
-      </div>
-
-      {/* Deletion behavior */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'monospace',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          Transfer List — Remove Behavior
-        </span>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          {(['ask', 'keep', 'delete'] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setDeleteOnRemove(v)}
-              style={neonOptionBtn(deleteOnRemove === v)}
-            >
-              {v === 'ask' ? 'Ask each time' : v === 'keep' ? 'Keep files' : 'Delete files'}
-            </button>
-          ))}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.35)',
-            fontFamily: 'monospace',
-            fontSize: '11px'
-          }}
-        >
-          When removing a completed/errored item from the transfer list.
-        </span>
-      </div>
-
-      {/* Concurrent downloads */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'monospace',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          Concurrent Downloads — {maxConcurrent} at a time
-        </span>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <button
-              key={n}
-              onClick={() => handleSetMaxConcurrent(n)}
-              style={neonOptionBtn(maxConcurrent === n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.35)',
-            fontFamily: 'monospace',
-            fontSize: '11px'
-          }}
-        >
-          Number of games that download simultaneously. Takes effect on next queue item.
-        </span>
-      </div>
-
-      {/* When download already exists on disk */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'var(--vrcd-font-mono)',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          When download already exists on disk
-        </span>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-          {(
-            [
-              { v: 'ask', label: 'ASK ME' },
-              { v: 'reinstall', label: 'INSTALL FROM EXISTING' },
-              { v: 'redownload', label: 'RE-DOWNLOAD' }
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.v}
-              onClick={() => handleSetExistingDlAction(opt.v)}
-              style={neonOptionBtn(existingDlAction === opt.v)}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.35)',
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            lineHeight: 1.5
-          }}
-        >
-          When you click Download for a game whose folder already exists in your downloads path
-          (from a previous run, another tool, or a cleared queue): <strong>Ask me</strong> shows a
-          prompt; <strong>Install from existing</strong> imports the folder as Completed and skips
-          straight to install; <strong>Re-download</strong> wipes the folder first and fetches a
-          fresh copy.
-        </span>
-      </div>
-
-      {/* UI Zoom / Font Scale */}
-      <div
-        style={{
-          padding: '10px 0 4px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px',
-          borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-          marginTop: '6px'
-        }}
-      >
-        <span
-          style={{
-            color: 'var(--vrcd-neon)',
-            fontFamily: 'monospace',
-            fontSize: '12px',
-            letterSpacing: '0.04em'
-          }}
-        >
-          UI Zoom — {Math.round(fontScale * 100)}%
-        </span>
-        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-          {([0.75, 0.875, 1, 1.25, 1.5, 2] as const).map((v) => (
-            <button
-              key={v}
-              onClick={() => setFontScale(v)}
-              style={neonOptionBtn(Math.abs(fontScale - v) < 0.01)}
-            >
-              {v === 0.75
-                ? '75%'
-                : v === 0.875
-                  ? '87.5%'
-                  : v === 1
-                    ? '100% — default'
-                    : v === 1.25
-                      ? '125%'
-                      : v === 1.5
-                        ? '150%'
-                        : '200%'}
-            </button>
-          ))}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.35)',
-            fontFamily: 'monospace',
-            fontSize: '11px'
-          }}
-        >
-          Scales the entire UI via Electron zoom. Takes effect immediately.
-        </span>
-      </div>
     </div>
+  )
+}
+
+function QueuePreferences(): React.JSX.Element {
+  const t = useLabels()
+  const [concurrency, setConcurrency] = useState(3)
+  const [existingAction, setExistingAction] = useState<'ask' | 'reinstall' | 'redownload'>('ask')
+  const { deleteOnRemove, setDeleteOnRemove } = useExtrasSettings()
+  useEffect(() => {
+    void window.api.settings.getMaxConcurrentDownloads().then(setConcurrency).catch(console.error)
+    void window.api.settings
+      .getExistingDownloadAction()
+      .then(setExistingAction)
+      .catch(console.error)
+  }, [])
+  return (
+    <section className="sd-settings-group">
+      <h2>{t('File de téléchargement', 'Download queue')}</h2>
+      <div className="sd-settings-fields">
+        <label>
+          {t('Téléchargements simultanés', 'Concurrent downloads')}
+          <select
+            value={concurrency}
+            onChange={(event) => {
+              const value = Number(event.target.value)
+              void window.api.settings
+                .setMaxConcurrentDownloads(value)
+                .then(() => setConcurrency(value))
+                .catch(console.error)
+            }}
+          >
+            {[1, 2, 3, 4, 5, 6].map((value) => (
+              <option key={value}>{value}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t('Si les fichiers existent déjà', 'When files already exist')}
+          <select
+            value={existingAction}
+            onChange={(event) => {
+              const value = event.target.value as typeof existingAction
+              void window.api.settings
+                .setExistingDownloadAction(value)
+                .then(() => setExistingAction(value))
+                .catch(console.error)
+            }}
+          >
+            <option value="ask">{t('Demander', 'Ask')}</option>
+            <option value="reinstall">
+              {t('Utiliser les fichiers locaux', 'Use existing files')}
+            </option>
+            <option value="redownload">{t('Retélécharger', 'Download again')}</option>
+          </select>
+        </label>
+        <label>
+          {t('Au retrait de la file', 'When removing from the queue')}
+          <select
+            value={deleteOnRemove}
+            onChange={(event) => setDeleteOnRemove(event.target.value as typeof deleteOnRemove)}
+          >
+            <option value="ask">{t('Demander', 'Ask')}</option>
+            <option value="keep">{t('Conserver les fichiers', 'Keep files')}</option>
+            <option value="delete">{t('Supprimer les fichiers', 'Delete files')}</option>
+          </select>
+        </label>
+      </div>
+    </section>
   )
 }
 
@@ -1463,226 +766,6 @@ const MpUsernameSettings: React.FC = () => {
         )}
       </div>
     </Card>
-  )
-}
-
-interface SectionHeaderProps {
-  label: string
-  sectionKey: string
-  openSections: Record<string, boolean>
-  onToggle: (key: string) => void
-}
-
-const SectionHeader: React.FC<SectionHeaderProps> = ({
-  label,
-  sectionKey,
-  openSections,
-  onToggle
-}) => (
-  <button
-    onClick={() => onToggle(sectionKey)}
-    style={{
-      width: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      background: 'transparent',
-      border: 'none',
-      borderBottom: '1px solid rgba(var(--vrcd-neon-raw),0.15)',
-      padding: '8px 4px',
-      cursor: 'pointer',
-      color: 'rgba(var(--vrcd-neon-raw),0.8)',
-      fontFamily: 'monospace',
-      fontSize: '11px',
-      letterSpacing: '0.14em',
-      textTransform: 'uppercase',
-      marginBottom: openSections[sectionKey] ? '8px' : '0'
-    }}
-  >
-    <span>{label}</span>
-    {openSections[sectionKey] ? (
-      <ChevronUpRegular style={{ fontSize: '14px' }} />
-    ) : (
-      <ChevronDownRegular style={{ fontSize: '14px' }} />
-    )}
-  </button>
-)
-
-// ─── Matrix Identity Settings ─────────────────────────────────────────────────
-const USERNAME_PREFS_KEY = 'vr-matrix-usernames'
-interface UsernamePref {
-  mode: 'random+custom' | 'only-custom'
-  ratio: number
-  custom: string[]
-}
-
-const MatrixIdentitySettings: React.FC = () => {
-  const [prefs, setPrefsState] = useState<UsernamePref>(() => {
-    try {
-      const raw = localStorage.getItem(USERNAME_PREFS_KEY)
-      if (raw) return { mode: 'random+custom', ratio: 2, custom: [], ...JSON.parse(raw) }
-    } catch {
-      /* ignore */
-    }
-    return { mode: 'random+custom', ratio: 2, custom: [] }
-  })
-  const [newEntry, setNewEntry] = useState('')
-
-  const save = (next: UsernamePref): void => {
-    try {
-      localStorage.setItem(USERNAME_PREFS_KEY, JSON.stringify(next))
-    } catch {
-      /* ignore */
-    }
-    setPrefsState(next)
-  }
-
-  const addEntry = (): void => {
-    const v = newEntry.trim()
-    if (!v || prefs.custom.includes(v)) return
-    save({ ...prefs, custom: [...prefs.custom, v] })
-    setNewEntry('')
-  }
-
-  const removeEntry = (name: string): void =>
-    save({ ...prefs, custom: prefs.custom.filter((c) => c !== name) })
-
-  const S = { fontFamily: 'monospace', fontSize: '12px' } as const
-  const inputStyle: React.CSSProperties = {
-    background: 'rgba(var(--vrcd-neon-raw),0.04)',
-    border: '1px solid rgba(var(--vrcd-neon-raw),0.3)',
-    color: 'var(--vrcd-neon)',
-    fontFamily: 'monospace',
-    fontSize: '12px',
-    padding: '4px 8px',
-    borderRadius: '4px',
-    outline: 'none'
-  }
-
-  const RATIO_OPTIONS = [
-    { label: '1:1 — no preference', value: 1 },
-    { label: '1.1:1 — slight preference', value: 1.1 },
-    { label: '2:1 — default preference (recommended)', value: 2 },
-    { label: '3:1 — strong preference', value: 3 },
-    { label: '5:1 — almost always custom', value: 5 }
-  ]
-
-  return (
-    <div style={{ padding: '12px 4px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <span style={{ ...S, color: 'rgba(var(--vrcd-neon-raw),0.5)', lineHeight: 1.6 }}>
-        Controls which username appears in the ADB Shell Matrix intro animation.{'\n'}
-        Edit <span style={{ color: 'var(--vrcd-neon)' }}>g33kyu$3rn4m3$.json</span> in the app
-        resources to customise the random pool.
-      </span>
-
-      {/* Mode toggle */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ ...S, color: 'rgba(var(--vrcd-neon-raw),0.7)' }}>Username source</span>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          {(['random+custom', 'only-custom'] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => save({ ...prefs, mode: m })}
-              style={{
-                ...inputStyle,
-                cursor: 'pointer',
-                background: prefs.mode === m ? 'rgba(var(--vrcd-neon-raw),0.12)' : 'transparent',
-                borderColor:
-                  prefs.mode === m ? 'var(--vrcd-neon)' : 'rgba(var(--vrcd-neon-raw),0.3)',
-                color: prefs.mode === m ? 'var(--vrcd-neon)' : 'rgba(var(--vrcd-neon-raw),0.5)'
-              }}
-            >
-              {m === 'random+custom' ? 'Random + Custom' : 'Custom Only'}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Ratio (only shown in random+custom mode when custom list has entries) */}
-      {prefs.mode === 'random+custom' && prefs.custom.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <span style={{ ...S, color: 'rgba(var(--vrcd-neon-raw),0.7)' }}>
-            Custom preference ratio
-          </span>
-          <select
-            value={prefs.ratio}
-            onChange={(e) => save({ ...prefs, ratio: Number(e.target.value) })}
-            style={{ ...inputStyle, cursor: 'pointer' }}
-          >
-            {RATIO_OPTIONS.map((o) => (
-              <option
-                key={o.value}
-                value={o.value}
-                style={{ background: '#050514', color: 'var(--vrcd-neon)' }}
-              >
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
-      {/* Custom entries */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <span style={{ ...S, color: 'rgba(var(--vrcd-neon-raw),0.7)' }}>Custom usernames</span>
-        <div style={{ display: 'flex', gap: '6px' }}>
-          <input
-            value={newEntry}
-            onChange={(e) => setNewEntry(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addEntry()}
-            placeholder="add username..."
-            style={{ ...inputStyle, flex: 1 }}
-          />
-          <button
-            onClick={addEntry}
-            style={{ ...inputStyle, cursor: 'pointer', padding: '4px 12px' }}
-          >
-            +
-          </button>
-        </div>
-        {prefs.custom.length > 0 && (
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-            {prefs.custom.map((name) => (
-              <span
-                key={name}
-                style={{
-                  ...S,
-                  background: 'rgba(var(--vrcd-neon-raw),0.06)',
-                  border: '1px solid rgba(var(--vrcd-neon-raw),0.25)',
-                  color: 'var(--vrcd-neon)',
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
-              >
-                {name}
-                <button
-                  onClick={() => removeEntry(name)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'rgba(var(--vrcd-purple-raw),0.8)',
-                    cursor: 'pointer',
-                    fontSize: '11px',
-                    padding: 0,
-                    lineHeight: 1
-                  }}
-                >
-                  ✕
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-        {prefs.custom.length === 0 && (
-          <span style={{ ...S, color: 'rgba(var(--vrcd-neon-raw),0.3)', fontStyle: 'italic' }}>
-            no custom usernames yet
-          </span>
-        )}
-      </div>
-    </div>
   )
 }
 
@@ -1862,6 +945,14 @@ const DownloadProxySettingsPanel: React.FC = () => {
   )
 }
 
+const settingsPanels = [
+  ['appearance', 'Apparence', 'Appearance'],
+  ['downloads', 'Téléchargements', 'Downloads'],
+  ['sources', 'Sources et miroirs', 'Sources and mirrors'],
+  ['device', 'Casque et contenu', 'Headset and content'],
+  ['diagnostics', 'Diagnostic', 'Diagnostics']
+] as const
+
 const Settings: React.FC = () => {
   const styles = useStyles()
   const {
@@ -1878,7 +969,9 @@ const Settings: React.FC = () => {
   } = useSettings()
   const [editedDownloadPath, setEditedDownloadPath] = useState(downloadPath)
   const [editedExtractionPath, setEditedExtractionPath] = useState(extractionPath)
-  const [isCreditsOpen, setIsCreditsOpen] = useState(false)
+  const [panel, setPanel] = useState<(typeof settingsPanels)[number][0]>('appearance')
+  const [updatesOpen, setUpdatesOpen] = useState(false)
+  const t = useLabels()
   const [hideAdultContent, setHideAdultContentLocal] = useState<boolean>(() => {
     try {
       return localStorage.getItem('vrcyberdeck:hideAdult') !== 'false'
@@ -1886,24 +979,6 @@ const Settings: React.FC = () => {
       return true
     }
   })
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
-    intro: true,
-    username: false,
-    logs: false,
-    backups: false,
-    download: false,
-    blacklist: false,
-    content: false,
-    matrixId: false,
-    trailerScan: false,
-    resetData: false
-  })
-  const toggleSection = useCallback(
-    (key: string): void => setOpenSections((prev) => ({ ...prev, [key]: !prev[key] })),
-    []
-  )
-
-  // New state for speed input values
   const [downloadSpeedInput, setDownloadSpeedInput] = useState(
     downloadSpeedLimit > 0 ? String(downloadSpeedLimit) : ''
   )
@@ -2234,7 +1309,7 @@ const Settings: React.FC = () => {
           '--colorNeutralForeground2': 'rgba(var(--vrcd-neon-raw),0.7)',
           '--colorNeutralForeground3': 'rgba(var(--vrcd-neon-raw),0.45)',
           '--colorNeutralForeground4': 'rgba(var(--vrcd-neon-raw),0.3)',
-          '--colorNeutralBackground1': '#050514',
+          '--colorNeutralBackground1': 'var(--sd-surface)',
           '--colorNeutralBackground1Hover': 'rgba(var(--vrcd-neon-raw),0.06)',
           '--colorNeutralBackground2': 'rgba(var(--vrcd-neon-raw),0.04)',
           '--colorNeutralBackground3': 'rgba(var(--vrcd-neon-raw),0.08)',
@@ -2249,271 +1324,194 @@ const Settings: React.FC = () => {
           '--colorBrandForeground1': 'var(--vrcd-neon)',
           '--colorBrandStroke1': 'var(--vrcd-neon)',
           '--colorBrandStroke2': 'rgba(var(--vrcd-neon-raw),0.5)',
-          '--colorNeutralForegroundOnBrand': '#050514'
+          '--colorNeutralForegroundOnBrand': 'var(--sd-surface)'
         } as React.CSSProperties
       }
     >
       <div className={styles.contentContainer}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalM }}>
-          <span
-            style={{
-              fontSize: '28px',
-              fontWeight: 800,
-              fontFamily: 'var(--vrcd-font-mono)',
-              letterSpacing: '0.04em'
-            }}
-          >
-            <span
-              style={{
-                color: 'var(--vrcd-purple)',
-                textShadow: '0 0 12px rgba(var(--vrcd-purple-raw),0.6)'
-              }}
-            >
-              VR
-            </span>{' '}
-            <span
-              style={{
-                color: 'var(--vrcd-neon)',
-                textShadow: '0 0 12px rgba(var(--vrcd-neon-raw),0.5)'
-              }}
-            >
-              CyberDeck
-            </span>{' '}
-            <span
-              style={{
-                color: 'var(--vrcd-purple)',
-                textShadow: '0 0 12px rgba(var(--vrcd-purple-raw),0.6)'
-              }}
-            >
-              Hacks
-            </span>
-          </span>
-          {isLoading && <Spinner size="large" label={'Loading settings...'} />}
-        </div>
-        <span
-          style={{
-            color: 'rgba(var(--vrcd-neon-raw),0.55)',
-            fontFamily: 'monospace',
-            fontSize: '12px',
-            marginBottom: '8px',
-            display: 'block'
-          }}
+        {isLoading && (
+          <Spinner size="small" label={t('Chargement des réglages', 'Loading settings')} />
+        )}
+        <div
+          className="sd-actions sd-settings-navigation"
+          aria-label={t('Catégories des réglages', 'Settings categories')}
         >
-          {'Configure application preferences and manage your downloads'}
-          {appVersion && ` • Version ${appVersion}`}
-        </span>
-
-        <div>
-          <SectionHeader
-            label="// EXTRA SYSTEMS"
-            sectionKey="intro"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.intro && <ExtraSystemsSettings />}
+          {settingsPanels.map(([key, fr, en]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={panel === key}
+              onClick={() => setPanel(key)}
+            >
+              {t(fr, en)}
+            </button>
+          ))}
         </div>
+        {panel === 'appearance' && <AppearancePanel />}
+        {panel === 'downloads' && (
+          <>
+            <QueuePreferences />
+            <Card className={styles.card}>
+              <CardHeader description={<Subtitle1>{'Download Settings'}</Subtitle1>} />
+              <div className={styles.cardContent}>
+                <Text>{'Set where your games will be downloaded and stored on your device'}</Text>
 
-        <div>
-          <SectionHeader
-            label="// SAVE BACKUPS [BETA]"
-            sectionKey="backups"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.backups && <BackupPanel />}
-        </div>
-
-        <div>
-          <SectionHeader
-            label="// MP USERNAME"
-            sectionKey="username"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.username && <MpUsernameSettings />}
-        </div>
-
-        <div>
-          <SectionHeader
-            label="// LOG UPLOAD"
-            sectionKey="logs"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.logs && <LogUploadSettings />}
-        </div>
-
-        <SectionHeader
-          label="// DOWNLOAD + SPEED"
-          sectionKey="download"
-          openSections={openSections}
-          onToggle={toggleSection}
-        />
-        {openSections.download && (
-          <Card className={styles.card}>
-            <CardHeader description={<Subtitle1>{'Download Settings'}</Subtitle1>} />
-            <div className={styles.cardContent}>
-              <Text>{'Set where your games will be downloaded and stored on your device'}</Text>
-
-              <div className={styles.formRow}>
-                <Input
-                  className={styles.input}
-                  value={editedDownloadPath}
-                  onChange={(_, data) => setEditedDownloadPath(data.value)}
-                  placeholder={'Download path'}
-                  contentAfter={
-                    <Button
-                      icon={<FolderOpenRegular />}
-                      onClick={handleSelectFolder}
-                      aria-label={'Browse folders'}
-                    />
-                  }
-                  size="large"
-                />
-                <button onClick={handleSaveDownloadPath} style={neonBtn}>
-                  {'Save Path'}
-                </button>
-              </div>
-
-              <Text>
-                {
-                  'Optional: extract games to a different folder or drive (e.g. when the download drive is nearly full). Leave empty to extract next to the download.'
-                }
-              </Text>
-              <div className={styles.formRow}>
-                <Input
-                  className={styles.input}
-                  value={editedExtractionPath}
-                  onChange={(_, data) => setEditedExtractionPath(data.value)}
-                  placeholder={'Extraction path (same as download path if empty)'}
-                  contentAfter={
-                    <Button
-                      icon={<FolderOpenRegular />}
-                      onClick={handleSelectExtractionFolder}
-                      aria-label={'Browse extraction folders'}
-                    />
-                  }
-                  size="large"
-                />
-                <button onClick={handleSaveExtractionPath} style={neonBtn}>
-                  {'Save Extraction Path'}
-                </button>
-              </div>
-
-              <div className={styles.speedLimitSection}>
-                <Text>{'Leave empty for unlimited speed'}</Text>
-
-                <div className={styles.speedFormRow}>
-                  <div className={styles.speedControl}>
-                    <Text>{'Download Speed Limit'}</Text>
-                    <div className={styles.speedInputGroup}>
-                      <Input
-                        className={styles.speedInput}
-                        value={downloadSpeedInput}
-                        onChange={(_, data) => handleDownloadInputChange(data.value)}
-                        placeholder={'Unlimited'}
+                <div className={styles.formRow}>
+                  <Input
+                    className={styles.input}
+                    value={editedDownloadPath}
+                    onChange={(_, data) => setEditedDownloadPath(data.value)}
+                    placeholder={'Download path'}
+                    contentAfter={
+                      <Button
+                        icon={<FolderOpenRegular />}
+                        onClick={handleSelectFolder}
+                        aria-label={'Browse folders'}
                       />
-                      <Dropdown
-                        className={styles.unitDropdown}
-                        value={SPEED_UNITS.find((u) => u.value === downloadSpeedUnit)?.label}
-                        aria-label="Download Speed Limit Unit"
-                        selectedOptions={[downloadSpeedUnit]}
-                        onOptionSelect={(_, data) => {
-                          if (data.optionValue) {
-                            handleDownloadUnitChange(data.optionValue)
-                          }
-                        }}
-                        mountNode={document.getElementById('portal')}
-                      >
-                        {SPEED_UNITS.map((unit) => (
-                          <Option key={unit.value} value={unit.value} text={unit.label}>
-                            {unit.label}
-                          </Option>
-                        ))}
-                      </Dropdown>
-                    </div>
-                    <Text className={styles.hint}>
-                      <InfoRegular />
-                      {'Leave empty for unlimited speed'}
-                    </Text>
-                  </div>
-
-                  <div className={styles.speedControl}>
-                    <Text>{'Upload Speed Limit'}</Text>
-                    <div className={styles.speedInputGroup}>
-                      <Input
-                        className={styles.speedInput}
-                        value={uploadSpeedInput}
-                        onChange={(_, data) => handleUploadInputChange(data.value)}
-                        placeholder={'Unlimited'}
-                      />
-                      <Dropdown
-                        className={styles.unitDropdown}
-                        value={SPEED_UNITS.find((u) => u.value === uploadSpeedUnit)?.label}
-                        selectedOptions={[uploadSpeedUnit]}
-                        onOptionSelect={(_, data) => {
-                          if (data.optionValue) {
-                            handleUploadUnitChange(data.optionValue)
-                          }
-                        }}
-                        mountNode={document.getElementById('portal')}
-                      >
-                        {SPEED_UNITS.map((unit) => (
-                          <Option key={unit.value} value={unit.value} text={unit.label}>
-                            {unit.label}
-                          </Option>
-                        ))}
-                      </Dropdown>
-                    </div>
-                    <Text className={styles.hint}>
-                      <InfoRegular />
-                      {'Leave empty for unlimited speed'}
-                    </Text>
-                  </div>
-                </div>
-
-                <div
-                  className={styles.formRow}
-                  style={{ justifyContent: 'flex-end', marginTop: tokens.spacingVerticalM }}
-                >
-                  <button onClick={handleSaveSpeedLimits} style={neonBtn}>
-                    {'Save Speed Limits'}
+                    }
+                    size="large"
+                  />
+                  <button onClick={handleSaveDownloadPath} style={neonBtn}>
+                    {'Save Path'}
                   </button>
                 </div>
-              </div>
 
-              <DownloadProxySettingsPanel />
-
-              {(error || localError) && <Text className={styles.error}>{error || localError}</Text>}
-
-              {saveSuccess && (
-                <Text className={styles.success}>
-                  <CheckmarkCircleRegular />
-                  {'Settings saved successfully'}
+                <Text>
+                  {
+                    'Optional: extract games to a different folder or drive (e.g. when the download drive is nearly full). Leave empty to extract next to the download.'
+                  }
                 </Text>
-              )}
-            </div>
-          </Card>
+                <div className={styles.formRow}>
+                  <Input
+                    className={styles.input}
+                    value={editedExtractionPath}
+                    onChange={(_, data) => setEditedExtractionPath(data.value)}
+                    placeholder={'Extraction path (same as download path if empty)'}
+                    contentAfter={
+                      <Button
+                        icon={<FolderOpenRegular />}
+                        onClick={handleSelectExtractionFolder}
+                        aria-label={'Browse extraction folders'}
+                      />
+                    }
+                    size="large"
+                  />
+                  <button onClick={handleSaveExtractionPath} style={neonBtn}>
+                    {'Save Extraction Path'}
+                  </button>
+                </div>
+
+                <div className={styles.speedLimitSection}>
+                  <Text>{'Leave empty for unlimited speed'}</Text>
+
+                  <div className={styles.speedFormRow}>
+                    <div className={styles.speedControl}>
+                      <Text>{'Download Speed Limit'}</Text>
+                      <div className={styles.speedInputGroup}>
+                        <Input
+                          className={styles.speedInput}
+                          value={downloadSpeedInput}
+                          onChange={(_, data) => handleDownloadInputChange(data.value)}
+                          placeholder={'Unlimited'}
+                        />
+                        <Dropdown
+                          className={styles.unitDropdown}
+                          value={SPEED_UNITS.find((u) => u.value === downloadSpeedUnit)?.label}
+                          aria-label="Download Speed Limit Unit"
+                          selectedOptions={[downloadSpeedUnit]}
+                          onOptionSelect={(_, data) => {
+                            if (data.optionValue) {
+                              handleDownloadUnitChange(data.optionValue)
+                            }
+                          }}
+                          mountNode={document.getElementById('portal')}
+                        >
+                          {SPEED_UNITS.map((unit) => (
+                            <Option key={unit.value} value={unit.value} text={unit.label}>
+                              {unit.label}
+                            </Option>
+                          ))}
+                        </Dropdown>
+                      </div>
+                      <Text className={styles.hint}>
+                        <InfoRegular />
+                        {'Leave empty for unlimited speed'}
+                      </Text>
+                    </div>
+
+                    <div className={styles.speedControl}>
+                      <Text>{'Upload Speed Limit'}</Text>
+                      <div className={styles.speedInputGroup}>
+                        <Input
+                          className={styles.speedInput}
+                          value={uploadSpeedInput}
+                          onChange={(_, data) => handleUploadInputChange(data.value)}
+                          placeholder={'Unlimited'}
+                        />
+                        <Dropdown
+                          className={styles.unitDropdown}
+                          value={SPEED_UNITS.find((u) => u.value === uploadSpeedUnit)?.label}
+                          selectedOptions={[uploadSpeedUnit]}
+                          onOptionSelect={(_, data) => {
+                            if (data.optionValue) {
+                              handleUploadUnitChange(data.optionValue)
+                            }
+                          }}
+                          mountNode={document.getElementById('portal')}
+                        >
+                          {SPEED_UNITS.map((unit) => (
+                            <Option key={unit.value} value={unit.value} text={unit.label}>
+                              {unit.label}
+                            </Option>
+                          ))}
+                        </Dropdown>
+                      </div>
+                      <Text className={styles.hint}>
+                        <InfoRegular />
+                        {'Leave empty for unlimited speed'}
+                      </Text>
+                    </div>
+                  </div>
+
+                  <div
+                    className={styles.formRow}
+                    style={{ justifyContent: 'flex-end', marginTop: tokens.spacingVerticalM }}
+                  >
+                    <button onClick={handleSaveSpeedLimits} style={neonBtn}>
+                      {'Save Speed Limits'}
+                    </button>
+                  </div>
+                </div>
+
+                {(error || localError) && (
+                  <Text className={styles.error}>{error || localError}</Text>
+                )}
+
+                {saveSuccess && (
+                  <Text className={styles.success}>
+                    <CheckmarkCircleRegular />
+                    {'Settings saved successfully'}
+                  </Text>
+                )}
+              </div>
+            </Card>
+          </>
         )}
+        {panel === 'sources' && (
+          <>
+            <div className="sd-settings-group">
+              <h2>{t('Sources du catalogue', 'Catalog sources')}</h2>
+              <MirrorManagement />
+            </div>
+            <DownloadProxySettingsPanel />
+          </>
+        )}
+        {panel === 'device' && (
+          <>
+            <DevicePreferences />
+            <MpUsernameSettings />
+            <BlacklistSettings />
 
-        <div>
-          <SectionHeader
-            label="// BLACKLIST"
-            sectionKey="blacklist"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.blacklist && <BlacklistSettings />}
-        </div>
-
-        <div>
-          <SectionHeader
-            label="// CONTENT FILTER"
-            sectionKey="content"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.content && (
             <div
               style={{ padding: '12px 4px', display: 'flex', flexDirection: 'column', gap: '12px' }}
             >
@@ -2544,7 +1542,7 @@ const Settings: React.FC = () => {
                 <span
                   style={{ color: 'var(--vrcd-neon)', fontFamily: 'monospace', fontSize: '12px' }}
                 >
-                  Hide adult / explicit content
+                  {t('Masquer le contenu pour adultes', 'Hide adult content')}
                 </span>
               </div>
               <span
@@ -2559,60 +1557,24 @@ const Settings: React.FC = () => {
                 effect.
               </span>
             </div>
-          )}
-        </div>
-
-        <div>
-          <SectionHeader
-            label="// MATRIX IDENTITIES"
-            sectionKey="matrixId"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.matrixId && <MatrixIdentitySettings />}
-        </div>
-
-        <div>
-          <SectionHeader
-            label="// FIND MISSING TRAILERS"
-            sectionKey="trailerScan"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.trailerScan && <TrailerScanSettings />}
-        </div>
-
-        <div>
-          <SectionHeader
-            label="// RESET APP DATA"
-            sectionKey="resetData"
-            openSections={openSections}
-            onToggle={toggleSection}
-          />
-          {openSections.resetData && <ResetAppDataSettings />}
-        </div>
-
-        {/* Credits footer */}
-        <div className="credits-settings-footer">
-          <div className="credits-settings-label">crafted with passion for the VR community</div>
-          <div>
-            <span className="credits-settings-main">MADE WITH ♥ BY DMP OF ARMGDDN GAMES</span>
-            <button
-              className="credits-settings-question-btn"
-              onClick={() => setIsCreditsOpen(true)}
-              title="Credits & Special Thanks"
-            >
-              ?
-            </button>
-          </div>
-        </div>
+          </>
+        )}
+        {panel === 'diagnostics' && (
+          <>
+            <div className="sd-settings-group">
+              <h2>{t('Version du moteur', 'Engine version')}</h2>
+              {appVersion && <p>VR CyberDeck {appVersion}</p>}
+              <Button onClick={() => setUpdatesOpen(!updatesOpen)}>
+                {t('État des mises à jour', 'Update status')}
+              </Button>
+              {updatesOpen && <UpdateNotification />}
+            </div>
+            <LogUploadSettings />
+            <TrailerScanSettings />
+            <ResetAppDataSettings />
+          </>
+        )}
       </div>
-
-      <CreditsDialog
-        open={isCreditsOpen}
-        onClose={() => setIsCreditsOpen(false)}
-        variant="settings"
-      />
     </div>
   )
 }

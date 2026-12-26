@@ -58,12 +58,12 @@ const GameSaveBackupControls: React.FC<GameSaveBackupControlsProps> = ({
           }}
         >
           {'// SAVE BACKUP '}
-          <span style={{ color: '#ffaa00' }}>[BETA]</span>
+          <span style={{ color: 'var(--sd-warning)' }}>[BETA]</span>
         </div>
         <Text
           style={{ fontFamily: 'monospace', fontSize: 11, color: 'rgba(var(--vrcd-neon-raw),0.4)' }}
         >
-          Disabled. Enable Save Backups in Settings → Extra Options to use this.
+          Enable beta backups in Settings → Headset and content.
         </Text>
       </div>
     )
@@ -123,7 +123,7 @@ const GameSaveBackupControls: React.FC<GameSaveBackupControlsProps> = ({
         }}
       >
         {'// SAVE BACKUP '}
-        <span style={{ color: '#ffaa00' }}>[BETA]</span>
+        <span style={{ color: 'var(--sd-warning)' }}>[BETA]</span>
       </div>
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -193,7 +193,7 @@ const GameSaveBackupControls: React.FC<GameSaveBackupControlsProps> = ({
             marginTop: 6,
             fontFamily: 'monospace',
             fontSize: 11,
-            color: message.kind === 'ok' ? 'var(--vrcd-neon)' : '#ff5555'
+            color: message.kind === 'ok' ? 'var(--vrcd-neon)' : 'var(--sd-danger)'
           }}
         >
           {message.text}

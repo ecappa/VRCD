@@ -1,3 +1,4 @@
+import { useLabels } from '../../design/theme'
 import React, { useState } from 'react'
 import { Button, Text, Spinner } from '@fluentui/react-components'
 import { ArrowUploadRegular, DeleteRegular, ArrowClockwiseRegular } from '@fluentui/react-icons'
@@ -20,8 +21,8 @@ function formatBytes(bytes: number): string {
 const VERIFY_META: Record<BackupVerification, { label: string; color: string }> = {
   pending: { label: 'NOT CHECKED', color: 'rgba(var(--vrcd-neon-raw),0.45)' },
   worked: { label: 'WORKED ✓', color: 'var(--vrcd-neon)' },
-  failed: { label: 'FAILED ✕', color: '#ff5555' },
-  unsure: { label: 'UNSURE', color: '#ffaa00' }
+  failed: { label: 'FAILED ✕', color: 'var(--sd-danger)' },
+  unsure: { label: 'UNSURE', color: 'var(--sd-warning)' }
 }
 
 /**
@@ -30,6 +31,7 @@ const VERIFY_META: Record<BackupVerification, { label: string; color: string }> 
  * change/record whether a restore worked (which can file an anonymous report).
  */
 const BackupPanel: React.FC = () => {
+  const t = useLabels()
   const agreed = getBackupBetaAgreed()
   const { selectedDevice, isConnected } = useAdb()
   const { backups, loading, refresh, restore, remove, setVerification, reportFailure } = useBackup()
@@ -49,9 +51,10 @@ const BackupPanel: React.FC = () => {
             lineHeight: 1.6
           }}
         >
-          Save Backups are <strong style={{ color: '#ffaa00' }}>disabled</strong>. Enable{' '}
-          <strong>&ldquo;Enable Save Backups (BETA)&rdquo;</strong> under{' '}
-          <strong>{'// EXTRA SYSTEMS'}</strong> above to use this feature.
+          {t(
+            'Activez les sauvegardes bêta dans Réglages → Casque et contenu.',
+            'Enable beta backups in Settings → Headset and content.'
+          )}
         </Text>
       </div>
     )
@@ -150,7 +153,7 @@ const BackupPanel: React.FC = () => {
           style={{
             fontFamily: 'monospace',
             fontSize: 11,
-            color: message.kind === 'ok' ? NEON : '#ff5555'
+            color: message.kind === 'ok' ? NEON : 'var(--sd-danger)'
           }}
         >
           {message.text}
@@ -265,7 +268,7 @@ const BackupPanel: React.FC = () => {
                     appearance="secondary"
                     size="small"
                     icon={<DeleteRegular />}
-                    style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+                    style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
                     onClick={() => doDelete(b)}
                     disabled={busy}
                   >

@@ -1,0 +1,45 @@
+# SideDeck — candidature renderer
+
+Le renderer a été compilé et vérifié localement sur la branche `sidedeck/front-v1`. Éric et OpenCode prennent en charge le paquet hybride et son déploiement sur winpitoune.
+
+## Résultat
+
+- Shell catalogue, transferts, casque, sauvegardes et réglages. Tableau et cartes virtualisés, recherche préindexée, inspecteur latéral, navigation clavier, chargement à la demande des panneaux et découpage des mises à jour de la file.
+- Thèmes clair, sombre et système avec accent, densité, rayon, taille de texte, mouvement et opacité persistants. Le réglage de langue couvre le shell et les principaux contrôles. Plusieurs panneaux hérités contiennent encore des libellés anglais et des styles intégrés.
+- Preuves dans [la recette HTML](recette/index.html) et [les mesures brutes](recette/mesures.json). Les captures utilisent le renderer compilé avec 3 085 entrées synthétiques, une file simulée et un contrat `window.api` simulé. Le thème choisi reste identique après rechargement.
+
+## Mesures
+
+| Indicateur | Audit de référence VRCD v2.2.0 | SideDeck, Chromium 1440 × 900 sur minis |
+|---|---|---|
+| Recherche | Temporisation fixe de 400 ms, relevée dans le code amont | 33,4 ms p95 sur 12 recherches, mutation du compteur suivie d’un rendu. Série avec deux rappels de rendu, 50,7 ms p95 |
+| Ouverture du catalogue | 4 à 7 s, estimation de l’audit avec intro | Premier contenu à 76 ms, marqueur catalogue à 99 ms côté navigateur |
+| Vue Cartes | 3 085 cartes montées pour 3 085 jeux selon l’audit amont | Bascule en 50 ms, 30 cartes montées, 455 éléments DOM |
+| Vue Tableau | Tableau déjà virtualisé | 15 lignes montées |
+| Animation au repos | Animations décoratives continues relevées dans le CSS amont | Aucune animation infinie détectée pendant la mesure du catalogue |
+
+La procédure de mesure et les données sont dans [le dossier de recette](recette/README.md). Le temps de démarrage Electron, le CPU, la mémoire et le cache de jaquettes de la machine cible n’ont pas été mesurés. Les valeurs amont proviennent de [l’audit](../docs/20261226-specs-refonte-front-vrcd-antigravity.md), sans comparatif instrumenté sur la même machine.
+
+## Vérifications
+
+Sur minis, `npm run typecheck`, `npm run lint` et `npm test` terminent avec le code 0. Vitest a exécuté 105 tests sur 18 fichiers. Le nouveau test vérifie qu’un changement de progression seul ne rend pas à nouveau un consommateur du catalogue. Le lint signale des avertissements, et Vite signale un chunk initial au-dessus de 500 kB. Le build renderer sort dans `out/renderer/` avec `./node_modules/.bin/vite build --config vite.renderer.config.ts`. Le chunk initial mesuré est de 866 kB, 248 kB gzip.
+
+Le code de `src/main/`, `src/preload/` et `src/shared/` correspond au checkout de départ. L’AppImage d’origine a été constatée en lecture seule sur winpitoune. Aucun téléchargement réel, transfert, essai ADB ou test du catalogue distant n’a été exécuté. La recette d’affichage ne valide pas toutes les actions métier. La console garde les commandes ADB et les macros utilisateur, avec retrait du raccourci dédié à la désactivation du contrôle des applications.
+
+## Fichiers principaux
+
+| Périmètre | Fichiers |
+|---|---|
+| Entrée et build | `vite.renderer.config.ts`, `src/renderer/index.html`, `src/renderer/src/main.tsx`, `App.tsx` |
+| Shell et catalogue | `src/renderer/src/components/AppLayout.tsx`, `GamesView.tsx`, `GameInspector.tsx`, `GameDetailsDialog.tsx` |
+| Présentation et préférences | `src/renderer/src/design/`, `assets/games-view.css`, `hooks/useTablePreferences.ts`, `docs/DESIGN-SYSTEM.md` |
+| File et contrôles | `src/renderer/src/context/DownloadProvider.tsx`, `DownloadContext.ts`, `DownloadProvider.test.tsx`, `hooks/useDownload.ts` |
+| Vues secondaires | `Settings.tsx`, `DeviceList.tsx`, `AdbShellDialog.tsx`, `AdbShortcuts.tsx` et panneaux existants de transferts et sauvegardes |
+
+## Plan, artefact et état
+
+- [Plan BMad](planning-artifacts/prd.md), [UX](planning-artifacts/ux.md), [architecture](planning-artifacts/architecture.md) et [tickets](implementation-artifacts/tickets.md).
+- [Système visuel](../docs/DESIGN-SYSTEM.md) et [état du dépôt](../ETAT.md).
+- `out/renderer/index.html` et `out/renderer/assets/` contiennent le renderer compilé. La [recette locale](recette/README.md) fournit le démarrage Chromium avec IPC simulé.
+- Éric et OpenCode prennent en charge e18, le paquet hybride AppImage et le déploiement sur winpitoune. Ce mandat renderer n’a réalisé aucun lancement ni modification sur cet hôte.
+- Relecture indépendante Orca encore attendue. Le mandat interdisait de démarrer un autre worker. Le tableau local `suivi-sitedeck/suivi.html` a été mis à jour via son générateur.

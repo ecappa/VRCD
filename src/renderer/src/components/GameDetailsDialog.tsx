@@ -3,7 +3,6 @@ import { GameInfo, isSignatureMismatchError } from '@shared/types'
 import {
   Dialog,
   DialogSurface,
-  DialogBody,
   Button,
   Spinner,
   ProgressBar,
@@ -40,7 +39,7 @@ import { gameDescriptionKey, toGameDescriptionRequest } from '@renderer/utils/ga
 
 const NEON = 'var(--vrcd-neon)'
 const PURPLE = 'var(--vrcd-purple)'
-const BG = '#030310'
+const BG = 'var(--sd-surface)'
 const TRAILER_HIDDEN_KEY_PREFIX = 'vrcyberdeck:hiddenTrailer:'
 const SURFACE_VARS = {
   '--colorNeutralBackground1': BG,
@@ -52,7 +51,7 @@ const SURFACE_VARS = {
   '--colorNeutralStroke1': 'rgba(var(--vrcd-neon-raw),0.2)',
   '--colorBrandBackground': NEON,
   '--colorNeutralForegroundOnBrand': BG,
-  '--colorPaletteRedForeground1': '#ff5555',
+  '--colorPaletteRedForeground1': 'var(--sd-danger)',
   '--colorPaletteRedBackground2': 'rgba(255,50,50,0.12)'
 } as React.CSSProperties
 
@@ -64,7 +63,8 @@ function readTrailerHidden(key: string | null): boolean {
   }
 }
 
-interface GameDetailsDialogProps {
+export interface GameDetailsDialogProps {
+  inline?: boolean
   game: GameInfo | null
   open: boolean
   onClose: () => void
@@ -92,6 +92,7 @@ interface GameDetailsDialogProps {
 
 const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
   game,
+  inline = false,
   open,
   onClose,
   downloadStatusMap,
@@ -306,7 +307,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
       return (
         <Button
           appearance="secondary"
-          style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+          style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
           icon={<DismissRegular />}
           onClick={() => onCancelDownload(g)}
           disabled={isBusy}
@@ -321,7 +322,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
             style={{
               fontSize: 12,
               fontFamily: 'monospace',
-              color: '#ff5555',
+              color: 'var(--sd-danger)',
               lineHeight: 1.5,
               border: '1px solid rgba(255,85,85,0.4)',
               borderRadius: 6,
@@ -337,7 +338,11 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
             {!noSideload && (
               <Button
                 appearance="secondary"
-                style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.7)', fontWeight: 600 }}
+                style={{
+                  color: 'var(--sd-danger)',
+                  borderColor: 'rgba(255,85,85,0.7)',
+                  fontWeight: 600
+                }}
                 icon={<UninstallIcon />}
                 onClick={() => onUninstallAndUpdate(g)}
                 disabled={!isConnected || isBusy}
@@ -355,7 +360,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
             <Button
               appearance="secondary"
               icon={<InfoRegular />}
-              style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+              style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
               onClick={() => setErrorDetailOpen(true)}
             >
               Error info
@@ -378,7 +383,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
             <Button
               appearance="secondary"
               icon={<InfoRegular />}
-              style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+              style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
               onClick={() => setErrorDetailOpen(true)}
             >
               Error info
@@ -386,7 +391,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
           )}
           <Button
             appearance="secondary"
-            style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+            style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
             icon={<DeleteRegular />}
             onClick={() => onDeleteDownloaded(g)}
             disabled={isBusy}
@@ -420,7 +425,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
             {!noSideload && (
               <Button
                 appearance="secondary"
-                style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+                style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
                 icon={<UninstallIcon />}
                 onClick={() => onUninstall(g)}
                 disabled={!isConnected || isBusy}
@@ -461,7 +466,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
           {!noSideload && (
             <Button
               appearance="secondary"
-              style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+              style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
               icon={<UninstallIcon />}
               onClick={() => onUninstall(g)}
               disabled={!isConnected || isBusy}
@@ -495,7 +500,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
           )}
           <Button
             appearance="secondary"
-            style={{ color: '#ff5555', borderColor: 'rgba(255,85,85,0.5)' }}
+            style={{ color: 'var(--sd-danger)', borderColor: 'rgba(255,85,85,0.5)' }}
             icon={<DeleteRegular />}
             onClick={() => onDeleteDownloaded(g)}
             disabled={isBusy}
@@ -529,7 +534,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
     : dlStatus === 'Completed'
       ? 'rgba(var(--vrcd-neon-raw),0.5)'
       : dlStatus === 'InstallError' || dlStatus === 'Error'
-        ? '#ff5555'
+        ? 'var(--sd-danger)'
         : 'rgba(var(--vrcd-neon-raw),0.4)'
   const statusLabel = game.isInstalled
     ? game.hasUpdate
@@ -546,6 +551,442 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
           : dlStatus === 'Installing'
             ? 'Installing...'
             : 'Not Installed'
+
+  const content = (
+    <>
+      {/* Close button */}
+      <button
+        onClick={onClose}
+        style={{
+          position: 'absolute',
+          top: 10,
+          right: 12,
+          zIndex: 10,
+          background: 'transparent',
+          border: 'none',
+          cursor: 'pointer',
+          color: 'rgba(var(--vrcd-neon-raw),0.6)',
+          fontSize: 18,
+          lineHeight: 1,
+          padding: '2px 6px'
+        }}
+        aria-label={inline ? 'Fermer la fiche / Close details' : 'Close'}
+      >
+        ✕
+      </button>
+
+      <div
+        className="sd-inspector-body"
+        style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '20px 24px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 16
+        }}
+      >
+        {/* ── Cover + info row ── */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '140px 1fr',
+            gap: 16,
+            alignItems: 'start'
+          }}
+        >
+          {/* Cover image */}
+          <GameCoverLightbox
+            src={game.thumbnailPath ? `file://${game.thumbnailPath}` : placeholderImage}
+            alt={game.name}
+            isPlaceholder={!game.thumbnailPath}
+            loading={loadingDescription}
+            labels={{ open: 'Enlarge cover', close: 'Close enlarged cover' }}
+          />
+
+          {/* Game meta */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {/* paddingRight keeps the star clear of the absolutely-positioned close button */}
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingRight: 32 }}>
+              <div
+                style={{
+                  flex: 1,
+                  fontSize: 18,
+                  fontWeight: 700,
+                  color: NEON,
+                  fontFamily: 'monospace',
+                  letterSpacing: '0.04em',
+                  lineHeight: 1.2
+                }}
+              >
+                {game.name}
+              </div>
+              <Button
+                appearance="subtle"
+                size="small"
+                icon={isStarred ? <StarFilled /> : <StarRegular />}
+                aria-label={isStarred ? 'Unstar game' : 'Star game'}
+                title={isStarred ? 'Unstar game' : 'Star game'}
+                disabled={!game.packageName}
+                onClick={onToggleStarred}
+                style={{
+                  minWidth: 28,
+                  padding: 2,
+                  color: isStarred ? NEON : 'rgba(var(--vrcd-neon-raw),0.55)'
+                }}
+              />
+            </div>
+            <div style={{ fontSize: 11, color: `${PURPLE}cc`, fontFamily: 'monospace' }}>
+              {game.packageName}
+            </div>
+
+            {/* Status badge */}
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                flexWrap: 'wrap',
+                marginTop: 2
+              }}
+            >
+              {dlStatus === 'InstallError' || dlStatus === 'Error' ? (
+                <button
+                  type="button"
+                  onClick={() => setErrorDetailOpen(true)}
+                  title="Click for error details"
+                  style={{
+                    fontSize: 11,
+                    fontFamily: 'monospace',
+                    fontWeight: 600,
+                    color: statusColor,
+                    border: `1px solid ${statusColor}`,
+                    borderRadius: 4,
+                    padding: '1px 7px',
+                    letterSpacing: '0.06em',
+                    background: 'transparent',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {statusLabel} ⓘ
+                </button>
+              ) : (
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontFamily: 'monospace',
+                    fontWeight: 600,
+                    color: statusColor,
+                    border: `1px solid ${statusColor}`,
+                    borderRadius: 4,
+                    padding: '1px 7px',
+                    letterSpacing: '0.06em'
+                  }}
+                >
+                  {statusLabel}
+                </span>
+              )}
+              <span
+                style={{
+                  fontSize: 11,
+                  color: 'rgba(var(--vrcd-neon-raw),0.6)',
+                  fontFamily: 'monospace'
+                }}
+              >
+                <DocumentDataRegular
+                  fontSize={12}
+                  style={{ verticalAlign: 'middle', marginRight: 3 }}
+                />
+                {game.size || '-'}
+              </span>
+              <span
+                style={{
+                  fontSize: 11,
+                  color: 'rgba(var(--vrcd-neon-raw),0.6)',
+                  fontFamily: 'monospace'
+                }}
+              >
+                <DownloadIcon fontSize={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                {game.downloads?.toLocaleString() || '-'}
+              </span>
+              <span
+                style={{
+                  fontSize: 11,
+                  color: 'rgba(var(--vrcd-neon-raw),0.6)',
+                  fontFamily: 'monospace'
+                }}
+              >
+                <InfoRegular fontSize={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                {game.version ? `v${game.version}` : '-'}
+                {game.isInstalled && game.deviceVersionCode && (
+                  <span style={{ color: 'rgba(var(--vrcd-neon-raw),0.4)' }}>
+                    {' '}
+                    (dev: v{game.deviceVersionCode})
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div
+              style={{
+                height: '1px',
+                background: 'rgba(var(--vrcd-neon-raw),0.15)',
+                marginTop: 4
+              }}
+            />
+
+            <div
+              style={{
+                fontSize: 11,
+                color: 'rgba(var(--vrcd-neon-raw),0.7)',
+                fontFamily: 'monospace',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 3
+              }}
+            >
+              <span>
+                <TagRegular fontSize={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                {game.releaseName || '-'}
+              </span>
+              <span>
+                <CalendarClockRegular
+                  fontSize={12}
+                  style={{ verticalAlign: 'middle', marginRight: 4 }}
+                />
+                {String(game.lastUpdated || '-')}
+              </span>
+            </div>
+
+            {/* ── ACTION BUTTONS (moved up) ── */}
+            <div style={{ marginTop: 8 }}>{renderActionButtons(game)}</div>
+          </div>
+        </div>
+
+        <GameDescriptionPanel
+          loading={loadingDescription}
+          result={descriptionResult}
+          labels={{
+            heading: 'DESCRIPTION',
+            loading: 'Loading description…',
+            unavailable: 'No description available.'
+          }}
+        />
+
+        {/* Download progress */}
+        {showProgress && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Spinner size="tiny" />
+              <span style={{ color: NEON, fontFamily: 'monospace', fontSize: 12 }}>
+                {dlStatus}... {dlProgress}%
+              </span>
+            </div>
+            <ProgressBar value={dlProgress} max={100} shape="rounded" thickness="medium" />
+          </div>
+        )}
+
+        {/* ── Save Backup (BETA) controls ── */}
+        {game.packageName && (
+          <GameSaveBackupControls
+            packageName={game.packageName}
+            appLabel={game.name}
+            isInstalled={!!game.isInstalled}
+          />
+        )}
+
+        {/* ── Collapsible Trailer ── */}
+        <div style={{ borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.12)', paddingTop: 12 }}>
+          <button
+            onClick={() => setTrailerOpen(!trailerOpen)}
+            aria-expanded={trailerOpen}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              width: '100%',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'rgba(var(--vrcd-neon-raw),0.8)',
+              fontFamily: 'monospace',
+              fontSize: 12,
+              letterSpacing: '0.1em',
+              textAlign: 'left',
+              padding: '2px 0'
+            }}
+          >
+            <span style={{ fontSize: 10 }}>{trailerOpen ? '▼' : '▶'}</span>
+            <span>TRAILER</span>
+            {loadingVideo && <Spinner size="tiny" style={{ marginLeft: 4 }} />}
+            {(trailerHidden || (!trailerUrl && !loadingVideo)) && (
+              <span
+                style={{
+                  marginLeft: 'auto',
+                  fontSize: 10,
+                  color: 'rgba(var(--vrcd-neon-raw),0.35)'
+                }}
+              >
+                {trailerHidden ? 'hidden' : 'no trailer found'}
+              </span>
+            )}
+          </button>
+
+          {trailerOpen && !trailerHidden && trailerUrl && (
+            <div
+              style={{
+                position: 'relative',
+                width: '100%',
+                paddingTop: '56.25%',
+                marginTop: 10,
+                borderRadius: 6,
+                overflow: 'hidden',
+                border: '1px solid rgba(var(--vrcd-neon-raw),0.2)',
+                background: '#000'
+              }}
+            >
+              {/youtube(?:-nocookie)?\.com|youtu\.be/.test(trailerUrl) ? (
+                <webview
+                  ref={webviewRef}
+                  key={trailerUrl}
+                  src={trailerUrl}
+                  // eslint-disable-next-line react/no-unknown-property
+                  partition="persist:youtube"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    border: 'none'
+                  }}
+                />
+              ) : (
+                <video
+                  key={trailerUrl}
+                  src={trailerUrl}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'contain'
+                  }}
+                />
+              )}
+            </div>
+          )}
+          {trailerOpen && (trailerHidden || (!trailerUrl && !loadingVideo)) && (
+            <p
+              style={{
+                color: 'rgba(var(--vrcd-neon-raw),0.4)',
+                fontFamily: 'monospace',
+                fontSize: 12,
+                margin: '8px 0 0'
+              }}
+            >
+              {trailerHidden ? 'Trailer hidden on this device.' : 'No trailer available.'}
+            </p>
+          )}
+          {trailerOpen && !trailerHidden && !loadingVideo && game.packageName && (
+            <a
+              href={buildTrailerReportUrl({
+                gameName: game.name,
+                packageName: game.packageName,
+                currentTrailerUrl: trailerUrl
+              })}
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: 'inline-block',
+                marginTop: 8,
+                color: 'rgba(var(--vrcd-neon-raw),0.6)',
+                fontFamily: 'monospace',
+                fontSize: 11,
+                letterSpacing: '0.04em'
+              }}
+            >
+              {trailerUrl
+                ? 'Report trailer or suggest a better one →'
+                : 'Know a trailer? Suggest one →'}
+            </a>
+          )}
+          {trailerOpen && trailerPreferenceKey && (trailerHidden || trailerUrl) && (
+            <Button
+              appearance="subtle"
+              size="small"
+              title={trailerHidden ? undefined : 'Hide this trailer on this device'}
+              style={{ marginTop: 4, marginLeft: trailerHidden ? 0 : 8 }}
+              onClick={() => updateTrailerVisibility(!trailerHidden)}
+            >
+              {trailerHidden ? 'Restore trailer' : 'Wrong trailer'}
+            </Button>
+          )}
+          {trailerOpen && currentTrailerPreference?.saveFailed && (
+            <p role="alert">Could not save the trailer preference on this device.</p>
+          )}
+        </div>
+
+        {/* ── Note section (bottom) ── */}
+        <div style={{ borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.12)', paddingTop: 12 }}>
+          <div
+            style={{
+              fontSize: 11,
+              fontFamily: 'monospace',
+              letterSpacing: '0.1em',
+              color: 'rgba(var(--vrcd-neon-raw),0.6)',
+              marginBottom: 6
+            }}
+          >
+            {'// NOTE'}
+          </div>
+          {loadingNote ? (
+            <Spinner size="tiny" label="Loading..." />
+          ) : currentGameNote ? (
+            <NoteRenderer
+              note={currentGameNote}
+              selectedDevice={selectedDevice}
+              downloadPath={statusEntry?.downloadPath ?? null}
+            />
+          ) : (
+            <span
+              style={{
+                fontFamily: 'monospace',
+                fontSize: 12,
+                color: 'rgba(var(--vrcd-neon-raw),0.35)'
+              }}
+            >
+              No note available.
+            </span>
+          )}
+        </div>
+      </div>
+    </>
+  )
+  const errorDialog = (
+    <ErrorDetailDialog
+      open={errorDetailOpen}
+      onClose={() => setErrorDetailOpen(false)}
+      error={statusEntry?.error}
+      phase={(dlStatus === 'InstallError' ? 'install' : 'download') as ErrorPhase}
+      contextLabel={`${game.name}${game.releaseName ? ` (${game.releaseName})` : ''}`}
+      onRetry={() => onRetry(game)}
+    />
+  )
+
+  if (inline) {
+    return open ? (
+      <aside className="sd-inspector" aria-label={game.name}>
+        {content}
+        {errorDialog}
+      </aside>
+    ) : null
+  }
 
   return (
     <Dialog open={open} onOpenChange={(_e, d) => !d.open && onClose()} modalType="modal">
@@ -565,426 +1006,9 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
           flexDirection: 'column'
         }}
       >
-        {/* Close button */}
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 10,
-            right: 12,
-            zIndex: 10,
-            background: 'transparent',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'rgba(var(--vrcd-neon-raw),0.6)',
-            fontSize: 18,
-            lineHeight: 1,
-            padding: '2px 6px'
-          }}
-          aria-label="Close"
-        >
-          ✕
-        </button>
-
-        <DialogBody
-          style={{
-            flex: 1,
-            overflowY: 'auto',
-            padding: '20px 24px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 16
-          }}
-        >
-          {/* ── Cover + info row ── */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '140px 1fr',
-              gap: 16,
-              alignItems: 'start'
-            }}
-          >
-            {/* Cover image */}
-            <GameCoverLightbox
-              src={game.thumbnailPath ? `file://${game.thumbnailPath}` : placeholderImage}
-              alt={game.name}
-              isPlaceholder={!game.thumbnailPath}
-              loading={loadingDescription}
-              labels={{ open: 'Enlarge cover', close: 'Close enlarged cover' }}
-            />
-
-            {/* Game meta */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {/* paddingRight keeps the star clear of the absolutely-positioned close button */}
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, paddingRight: 32 }}>
-                <div
-                  style={{
-                    flex: 1,
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: NEON,
-                    fontFamily: 'monospace',
-                    letterSpacing: '0.04em',
-                    lineHeight: 1.2
-                  }}
-                >
-                  {game.name}
-                </div>
-                <Button
-                  appearance="subtle"
-                  size="small"
-                  icon={isStarred ? <StarFilled /> : <StarRegular />}
-                  aria-label={isStarred ? 'Unstar game' : 'Star game'}
-                  title={isStarred ? 'Unstar game' : 'Star game'}
-                  disabled={!game.packageName}
-                  onClick={onToggleStarred}
-                  style={{
-                    minWidth: 28,
-                    padding: 2,
-                    color: isStarred ? NEON : 'rgba(var(--vrcd-neon-raw),0.55)'
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: 11, color: `${PURPLE}cc`, fontFamily: 'monospace' }}>
-                {game.packageName}
-              </div>
-
-              {/* Status badge */}
-              <div
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  flexWrap: 'wrap',
-                  marginTop: 2
-                }}
-              >
-                {dlStatus === 'InstallError' || dlStatus === 'Error' ? (
-                  <button
-                    type="button"
-                    onClick={() => setErrorDetailOpen(true)}
-                    title="Click for error details"
-                    style={{
-                      fontSize: 11,
-                      fontFamily: 'monospace',
-                      fontWeight: 600,
-                      color: statusColor,
-                      border: `1px solid ${statusColor}`,
-                      borderRadius: 4,
-                      padding: '1px 7px',
-                      letterSpacing: '0.06em',
-                      background: 'transparent',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {statusLabel} ⓘ
-                  </button>
-                ) : (
-                  <span
-                    style={{
-                      fontSize: 11,
-                      fontFamily: 'monospace',
-                      fontWeight: 600,
-                      color: statusColor,
-                      border: `1px solid ${statusColor}`,
-                      borderRadius: 4,
-                      padding: '1px 7px',
-                      letterSpacing: '0.06em'
-                    }}
-                  >
-                    {statusLabel}
-                  </span>
-                )}
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                    fontFamily: 'monospace'
-                  }}
-                >
-                  <DocumentDataRegular
-                    fontSize={12}
-                    style={{ verticalAlign: 'middle', marginRight: 3 }}
-                  />
-                  {game.size || '-'}
-                </span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                    fontFamily: 'monospace'
-                  }}
-                >
-                  <DownloadIcon fontSize={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
-                  {game.downloads?.toLocaleString() || '-'}
-                </span>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                    fontFamily: 'monospace'
-                  }}
-                >
-                  <InfoRegular fontSize={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
-                  {game.version ? `v${game.version}` : '-'}
-                  {game.isInstalled && game.deviceVersionCode && (
-                    <span style={{ color: 'rgba(var(--vrcd-neon-raw),0.4)' }}>
-                      {' '}
-                      (dev: v{game.deviceVersionCode})
-                    </span>
-                  )}
-                </span>
-              </div>
-
-              <div
-                style={{
-                  height: '1px',
-                  background: 'rgba(var(--vrcd-neon-raw),0.15)',
-                  marginTop: 4
-                }}
-              />
-
-              <div
-                style={{
-                  fontSize: 11,
-                  color: 'rgba(var(--vrcd-neon-raw),0.7)',
-                  fontFamily: 'monospace',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 3
-                }}
-              >
-                <span>
-                  <TagRegular fontSize={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
-                  {game.releaseName || '-'}
-                </span>
-                <span>
-                  <CalendarClockRegular
-                    fontSize={12}
-                    style={{ verticalAlign: 'middle', marginRight: 4 }}
-                  />
-                  {String(game.lastUpdated || '-')}
-                </span>
-              </div>
-
-              {/* ── ACTION BUTTONS (moved up) ── */}
-              <div style={{ marginTop: 8 }}>{renderActionButtons(game)}</div>
-            </div>
-          </div>
-
-          <GameDescriptionPanel
-            loading={loadingDescription}
-            result={descriptionResult}
-            labels={{
-              heading: 'DESCRIPTION',
-              loading: 'Loading description…',
-              unavailable: 'No description available.'
-            }}
-          />
-
-          {/* Download progress */}
-          {showProgress && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Spinner size="tiny" />
-                <span style={{ color: NEON, fontFamily: 'monospace', fontSize: 12 }}>
-                  {dlStatus}... {dlProgress}%
-                </span>
-              </div>
-              <ProgressBar value={dlProgress} max={100} shape="rounded" thickness="medium" />
-            </div>
-          )}
-
-          {/* ── Save Backup (BETA) controls ── */}
-          {game.packageName && (
-            <GameSaveBackupControls
-              packageName={game.packageName}
-              appLabel={game.name}
-              isInstalled={!!game.isInstalled}
-            />
-          )}
-
-          {/* ── Collapsible Trailer ── */}
-          <div style={{ borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.12)', paddingTop: 12 }}>
-            <button
-              onClick={() => setTrailerOpen(!trailerOpen)}
-              aria-expanded={trailerOpen}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                width: '100%',
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                color: 'rgba(var(--vrcd-neon-raw),0.8)',
-                fontFamily: 'monospace',
-                fontSize: 12,
-                letterSpacing: '0.1em',
-                textAlign: 'left',
-                padding: '2px 0'
-              }}
-            >
-              <span style={{ fontSize: 10 }}>{trailerOpen ? '▼' : '▶'}</span>
-              <span>TRAILER</span>
-              {loadingVideo && <Spinner size="tiny" style={{ marginLeft: 4 }} />}
-              {(trailerHidden || (!trailerUrl && !loadingVideo)) && (
-                <span
-                  style={{
-                    marginLeft: 'auto',
-                    fontSize: 10,
-                    color: 'rgba(var(--vrcd-neon-raw),0.35)'
-                  }}
-                >
-                  {trailerHidden ? 'hidden' : 'no trailer found'}
-                </span>
-              )}
-            </button>
-
-            {trailerOpen && !trailerHidden && trailerUrl && (
-              <div
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  paddingTop: '56.25%',
-                  marginTop: 10,
-                  borderRadius: 6,
-                  overflow: 'hidden',
-                  border: '1px solid rgba(var(--vrcd-neon-raw),0.2)',
-                  background: '#000'
-                }}
-              >
-                {/youtube(?:-nocookie)?\.com|youtu\.be/.test(trailerUrl) ? (
-                  <webview
-                    ref={webviewRef}
-                    key={trailerUrl}
-                    src={trailerUrl}
-                    // eslint-disable-next-line react/no-unknown-property
-                    partition="persist:youtube"
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: '100%',
-                      border: 'none'
-                    }}
-                  />
-                ) : (
-                  <video
-                    key={trailerUrl}
-                    src={trailerUrl}
-                    controls
-                    autoPlay
-                    playsInline
-                    preload="metadata"
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'contain'
-                    }}
-                  />
-                )}
-              </div>
-            )}
-            {trailerOpen && (trailerHidden || (!trailerUrl && !loadingVideo)) && (
-              <p
-                style={{
-                  color: 'rgba(var(--vrcd-neon-raw),0.4)',
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                  margin: '8px 0 0'
-                }}
-              >
-                {trailerHidden ? 'Trailer hidden on this device.' : 'No trailer available.'}
-              </p>
-            )}
-            {trailerOpen && !trailerHidden && !loadingVideo && game.packageName && (
-              <a
-                href={buildTrailerReportUrl({
-                  gameName: game.name,
-                  packageName: game.packageName,
-                  currentTrailerUrl: trailerUrl
-                })}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: 'inline-block',
-                  marginTop: 8,
-                  color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                  fontFamily: 'monospace',
-                  fontSize: 11,
-                  letterSpacing: '0.04em'
-                }}
-              >
-                {trailerUrl
-                  ? 'Report trailer or suggest a better one →'
-                  : 'Know a trailer? Suggest one →'}
-              </a>
-            )}
-            {trailerOpen && trailerPreferenceKey && (trailerHidden || trailerUrl) && (
-              <Button
-                appearance="subtle"
-                size="small"
-                title={trailerHidden ? undefined : 'Hide this trailer on this device'}
-                style={{ marginTop: 4, marginLeft: trailerHidden ? 0 : 8 }}
-                onClick={() => updateTrailerVisibility(!trailerHidden)}
-              >
-                {trailerHidden ? 'Restore trailer' : 'Wrong trailer'}
-              </Button>
-            )}
-            {trailerOpen && currentTrailerPreference?.saveFailed && (
-              <p role="alert">Could not save the trailer preference on this device.</p>
-            )}
-          </div>
-
-          {/* ── Note section (bottom) ── */}
-          <div style={{ borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.12)', paddingTop: 12 }}>
-            <div
-              style={{
-                fontSize: 11,
-                fontFamily: 'monospace',
-                letterSpacing: '0.1em',
-                color: 'rgba(var(--vrcd-neon-raw),0.6)',
-                marginBottom: 6
-              }}
-            >
-              {'// NOTE'}
-            </div>
-            {loadingNote ? (
-              <Spinner size="tiny" label="Loading..." />
-            ) : currentGameNote ? (
-              <NoteRenderer
-                note={currentGameNote}
-                selectedDevice={selectedDevice}
-                downloadPath={statusEntry?.downloadPath ?? null}
-              />
-            ) : (
-              <span
-                style={{
-                  fontFamily: 'monospace',
-                  fontSize: 12,
-                  color: 'rgba(var(--vrcd-neon-raw),0.35)'
-                }}
-              >
-                No note available.
-              </span>
-            )}
-          </div>
-        </DialogBody>
+        {content}
       </DialogSurface>
-      <ErrorDetailDialog
-        open={errorDetailOpen}
-        onClose={() => setErrorDetailOpen(false)}
-        error={statusEntry?.error}
-        phase={(dlStatus === 'InstallError' ? 'install' : 'download') as ErrorPhase}
-        contextLabel={`${game.name}${game.releaseName ? ` (${game.releaseName})` : ''}`}
-        onRetry={() => onRetry(game)}
-      />
+      {errorDialog}
     </Dialog>
   )
 }

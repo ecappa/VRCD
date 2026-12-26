@@ -1,4 +1,14 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
+import { notify } from '../design/notify'
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useRef,
+  useCallback,
+  useDeferredValue,
+  lazy,
+  Suspense
+} from 'react'
 import {
   useReactTable,
   getCoreRowModel,
@@ -7,7 +17,6 @@ import {
   ColumnDef,
   flexRender,
   SortingState,
-  FilterFn,
   ColumnFiltersState,
   Row,
   ColumnSizingState
@@ -15,11 +24,10 @@ import {
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useAdb } from '../hooks/useAdb'
 import { useGames } from '../hooks/useGames'
-import { useDownload } from '../hooks/useDownload'
+import { useCatalogDownloads, useDownload } from '../hooks/useDownload'
+import { useAppearance, useLabels } from '../design/theme'
 import { GameInfo, isSignatureMismatchError } from '@shared/types'
 import placeholderImage from '../assets/images/game-placeholder.png'
-import notOnServerImage from '../assets/images/not-on-server.png'
-import sideloaderBg from '../assets/images/sideloader-bg.png'
 import {
   Button,
   tokens,
@@ -29,7 +37,6 @@ import {
   Text,
   Input,
   Badge,
-  ProgressBar,
   Spinner,
   Menu,
   MenuTrigger,
@@ -69,7 +76,6 @@ import {
   CloudRegular as CloudIcon,
   ServerRegular as ServerIcon
 } from '@fluentui/react-icons'
-import GameDetailsDialog from './GameDetailsDialog'
 import UninstallWarningDialog from './UninstallWarningDialog'
 import {
   getSkipUninstallWarning,
@@ -78,23 +84,22 @@ import {
 } from '@renderer/hooks/useExtrasSettings'
 import { useGameDialog } from '@renderer/hooks/useGameDialog'
 import MirrorManagement from './MirrorManagement'
-import { AdbShellDialog } from './AdbShellDialog'
+
 import { useTablePreferences } from '@renderer/hooks/useTablePreferences'
 import { useSettings } from '../hooks/useSettings'
 import { useMirrors } from '../hooks/useMirrors'
 import { useStarredGames } from '../hooks/useStarredGames'
-import { playSound } from '../hooks/useSoundEffects'
 
 // Column width constants
 const COLUMN_WIDTHS = {
   STARRED: 44,
-  STATUS: 60,
-  THUMBNAIL: 90,
-  VERSION: 180,
+  STATUS: 54,
+  THUMBNAIL: 72,
+  VERSION: 106,
   POPULARITY: 120,
   SIZE: 90,
-  LAST_UPDATED: 180,
-  MIN_NAME_PACKAGE: 300 // Minimum width for name/package column
+  LAST_UPDATED: 115,
+  MIN_NAME_PACKAGE: 200 // Minimum width for name/package column
 }
 
 // Calculate fixed columns total width
@@ -153,31 +158,55 @@ function getGameBadge(game: GameInfo): 'new' | 'updated' | null {
   return null
 }
 
-const filterGameNameAndPackage: FilterFn<GameInfo> = (row, _columnId, filterValue) => {
-  const searchStr = String(filterValue).toLowerCase()
-  const gameName = String(row.original.name ?? '').toLowerCase()
-  const packageName = String(row.original.packageName ?? '').toLowerCase()
-  const releaseName = String(row.original.releaseName ?? '').toLowerCase()
-  return (
-    gameName.includes(searchStr) ||
-    packageName.includes(searchStr) ||
-    releaseName.includes(searchStr)
-  )
+const GameInspector = lazy(() => import('./GameInspector'))
+const AdbShellDialog = lazy(() =>
+  import('./AdbShellDialog').then(({ AdbShellDialog }) => ({ default: AdbShellDialog }))
+)
+
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
 }
 
-declare module '@tanstack/react-table' {
-  interface FilterFns {
-    gameNameAndPackageFilter: FilterFn<GameInfo>
-  }
+function ActiveGameTransfer({
+  releaseName,
+  compact
+}: {
+  releaseName: string
+  compact?: boolean
+}): React.JSX.Element | null {
+  const { queue } = useDownload()
+  const item = queue.find((entry) => entry.releaseName === releaseName)
+  const t = useLabels()
+  if (!item) return null
+  const percentage = item.status === 'Extracting' ? item.extractProgress : item.progress
+  const label =
+    item.status === 'Downloading'
+      ? t('Téléchargement', 'Downloading')
+      : item.status === 'Extracting'
+        ? t('Extraction', 'Extracting')
+        : t('Installation', 'Installing')
+  return (
+    <span className="sd-active-game">
+      <span>
+        {label}
+        {percentage == null ? '' : ` · ${Math.round(percentage)} %`}
+        {!compact && item.speed ? ` · ${item.speed}` : ''}
+      </span>
+      {!compact && <progress aria-label={label} max={100} value={percentage} />}
+    </span>
+  )
 }
 
 const useStyles = makeStyles({
   root: {
     display: 'flex',
     flexDirection: 'column',
-    height: 'calc(100vh - 110px)',
+    height: '100%',
     overflow: 'hidden',
-    backgroundColor: '#050514'
+    backgroundColor: 'var(--sd-surface)'
   },
   header: {
     display: 'flex',
@@ -300,7 +329,7 @@ const useStyles = makeStyles({
     flexDirection: 'row',
     flex: 1,
     overflow: 'hidden',
-    backgroundColor: '#050514'
+    backgroundColor: 'var(--sd-surface)'
   },
   sidebar: {
     width: '240px',
@@ -308,7 +337,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     borderRight: '1px solid rgba(var(--vrcd-neon-raw),0.18)',
-    backgroundColor: '#07070f',
+    backgroundColor: 'var(--sd-canvas)',
     overflow: 'hidden',
     transition: 'width 0.2s ease, min-width 0.2s ease, opacity 0.2s ease',
     flexShrink: 0,
@@ -331,7 +360,7 @@ const useStyles = makeStyles({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: '50%',
-    backgroundColor: '#07070f',
+    backgroundColor: 'var(--sd-canvas)',
     border: '1px solid rgba(var(--vrcd-neon-raw),0.4)',
     color: 'var(--vrcd-neon)',
     cursor: 'pointer',
@@ -352,7 +381,7 @@ const useStyles = makeStyles({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: '50%',
-    backgroundColor: '#07070f',
+    backgroundColor: 'var(--sd-canvas)',
     border: '1px solid rgba(var(--vrcd-neon-raw),0.4)',
     color: 'var(--vrcd-neon)',
     cursor: 'pointer',
@@ -418,7 +447,7 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     overflow: 'hidden',
-    backgroundColor: '#050514'
+    backgroundColor: 'var(--sd-surface)'
   },
   controlRow: {
     display: 'flex',
@@ -426,7 +455,7 @@ const useStyles = makeStyles({
     gap: tokens.spacingHorizontalS,
     padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
     borderBottom: '1px solid rgba(var(--vrcd-neon-raw),0.12)',
-    backgroundColor: '#050514',
+    backgroundColor: 'var(--sd-surface)',
     flexShrink: 0,
     flexWrap: 'nowrap'
   },
@@ -440,7 +469,7 @@ const useStyles = makeStyles({
     flexDirection: 'column',
     overflow: 'hidden',
     padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM} ${tokens.spacingVerticalM}`,
-    backgroundColor: '#050514'
+    backgroundColor: 'var(--sd-surface)'
   }
 })
 
@@ -540,9 +569,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     retryDownload,
     deleteFiles,
     removeFromQueueOnly
-  } = useDownload()
+  } = useCatalogDownloads()
 
   const styles = useStyles()
+  const t = useLabels()
+  const { density, scale } = useAppearance()
   const { serverConfig } = useSettings()
   const { activeMirror } = useMirrors()
   // A server (public server JSON or an rclone config) has been configured.
@@ -572,18 +603,15 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
 
   const [shellDialogOpen, setShellDialogOpen] = useState(false)
   const [viewOptionsOpen, setViewOptionsOpen] = useState(false)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const { prefs, setPrefs } = useTablePreferences()
   const { starredPackages, isStarred, toggleStarred } = useStarredGames()
-  const [globalFilter, setGlobalFilter] = useState('')
   const [searchInput, setSearchInput] = useState('')
-  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const globalFilter = normalizeSearch(useDeferredValue(searchInput).trim())
 
   const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = String(e.target.value)
-    setSearchInput(val)
-    if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-    searchTimerRef.current = setTimeout(() => setGlobalFilter(val), 400)
+    setSearchInput(e.target.value)
   }, [])
   const [sorting, setSorting] = useState<SortingState>(() =>
     prefs.tableSortKey ? [{ id: prefs.tableSortKey, desc: prefs.tableSortDir === 'desc' }] : []
@@ -630,15 +658,16 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   )
 
   // Only the NSFW (18+) filter makes "All" differ from "displayed".
-  const baseVisibleGames = useMemo(() => {
-    let hideAdult = true
-    try {
-      hideAdult = localStorage.getItem('vrcyberdeck:hideAdult') !== 'false'
-    } catch {
-      /* ignore */
-    }
-    return realGames.filter((game) => !(hideAdult && String(game.name ?? '').includes('18+')))
-  }, [realGames])
+  let hideAdult = true
+  try {
+    hideAdult = localStorage.getItem('vrcyberdeck:hideAdult') !== 'false'
+  } catch {
+    // Keep the current catalog default if storage is unavailable.
+  }
+  const baseVisibleGames = useMemo(
+    () => realGames.filter((game) => !(hideAdult && String(game.name ?? '').includes('18+'))),
+    [hideAdult, realGames]
+  )
 
   const counts = useMemo(() => {
     const total = realGames.length
@@ -651,14 +680,31 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     return { total, installed, updates, starred, ports }
   }, [baseVisibleGames, realGames, starredPackages])
 
+  const indexedGames = useMemo(
+    () =>
+      baseVisibleGames.map((game) => ({
+        game,
+        searchKey: normalizeSearch([game.name, game.packageName, game.releaseName].join(' ')),
+        size: parseSizeBytes(game.size ?? ''),
+        updated: Date.parse(game.lastUpdated ?? '') || 0
+      })),
+    [baseVisibleGames]
+  )
+  const sortMetadata = useMemo(
+    () => new Map(indexedGames.map((entry) => [entry.game, entry])),
+    [indexedGames]
+  )
   const filteredGames = useMemo(
     () =>
-      activeFilter === 'starred'
-        ? baseVisibleGames.filter((game) => isStarred(game.packageName ?? ''))
-        : activeFilter === 'port'
-          ? baseVisibleGames.filter((game) => game.isPort)
-          : baseVisibleGames,
-    [activeFilter, baseVisibleGames, isStarred]
+      indexedGames
+        .filter(
+          ({ game, searchKey }) =>
+            (!globalFilter || searchKey.includes(globalFilter)) &&
+            (activeFilter !== 'starred' || isStarred(game.packageName ?? '')) &&
+            (activeFilter !== 'port' || game.isPort)
+        )
+        .map(({ game }) => game),
+    [activeFilter, globalFilter, indexedGames, isStarred]
   )
 
   const activeTransferCount = useMemo(
@@ -726,7 +772,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     return () => {
       unsubscribe()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDevice, loadPackages])
 
   const downloadStatusMap = useMemo(() => {
@@ -734,22 +779,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       string,
       {
         status: string
-        progress: number
-        speed?: string
-        eta?: string
         error?: string
         downloadPath?: string
       }
     >()
     downloadQueue.forEach((item) => {
       if (item.releaseName) {
-        const progress =
-          item.status === 'Extracting' ? (item.extractProgress ?? 0) : (item.progress ?? 0)
         map.set(item.releaseName, {
           status: item.status,
-          progress: progress,
-          speed: item.speed,
-          eta: item.eta,
           error: item.error,
           downloadPath: item.downloadPath
         })
@@ -790,7 +827,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     return () => {
       resizeObserver.unobserve(currentRef)
     }
-  }, [])
+  }, [prefs.viewMode, loadingGames, isServerMode, filteredGames.length])
 
   const columns = useMemo<ColumnDef<GameInfo>[]>(() => {
     // Calculate dynamic width for name column, with a minimum width
@@ -854,14 +891,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   <DesktopRegular
                     fontSize={16}
                     color={tokens.colorNeutralForeground3}
-                    aria-label="Installed"
+                    aria-label="Local copy"
                   />
                 )}
                 {isInstalled && (
                   <CheckmarkCircleRegular
                     fontSize={16}
                     color={tokens.colorPaletteGreenForeground1}
-                    aria-label="Downloaded"
+                    aria-label="Installed"
                   />
                 )}
                 {isUpdateAvailable && (
@@ -881,17 +918,22 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         header: ' ',
         size: COLUMN_WIDTHS.THUMBNAIL,
         enableResizing: false,
-        cell: ({ getValue, row }) => {
+        cell: ({ getValue }) => {
           const pathValue = getValue()
           const imagePath = typeof pathValue === 'string' ? pathValue : ''
           // Apps installed on the device but not in the catalog get a dedicated
           // "not on the server" poster instead of the generic placeholder.
-          const fallback = row.original.notOnServer ? notOnServerImage : placeholderImage
+          const fallback = placeholderImage
           return (
             <div className="game-thumbnail-cell">
               <img
                 src={imagePath ? `file://${imagePath}` : fallback}
-                alt="Thumbnail"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                fetchPriority="low"
+                width={64}
+                height={36}
                 className="game-thumbnail-img"
               />
             </div>
@@ -901,7 +943,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         accessorKey: 'name',
-        header: () => 'Name / Package',
+        header: () => t('Titre / Paquet', 'Name / Package'),
         size: nameColumnWidth > 0 ? nameColumnWidth : COLUMN_WIDTHS.MIN_NAME_PACKAGE,
         sortingFn: (rowA, rowB) => {
           const a = (rowA.original.name ?? '').toLowerCase()
@@ -954,7 +996,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 ) : (
                   <>
                     <div className="game-name-main">{game.name}</div>
-                    <div className="game-package-sub">{game.releaseName}</div>
                     <div className="game-package-sub">{game.packageName}</div>
                   </>
                 )}
@@ -996,31 +1037,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   </Badge>
                 )}
                 {(isDownloading || isExtracting || isInstalling) && (
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: tokens.spacingHorizontalXS
-                    }}
-                  >
-                    <Spinner size="tiny" aria-label="Installing" />
-                    <Badge shape="rounded" color="brand" appearance="outline">
-                      {downloadInfo?.status}
-                      {isDownloading && downloadInfo?.progress != null
-                        ? ` ${downloadInfo.progress}%`
-                        : ''}
-                    </Badge>
-                    {isDownloading && downloadInfo?.speed && (
-                      <span
-                        style={{
-                          fontSize: tokens.fontSizeBase200,
-                          color: tokens.colorNeutralForeground3
-                        }}
-                      >
-                        {downloadInfo.speed}
-                      </span>
-                    )}
-                  </div>
+                  <ActiveGameTransfer releaseName={game.releaseName} />
                 )}
                 {isInstallError && (
                   <Badge shape="rounded" color="danger" appearance="outline">
@@ -1028,16 +1045,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   </Badge>
                 )}
               </div>
-              {(isDownloading || isExtracting || isInstalling) && downloadInfo && (
-                <ProgressBar
-                  value={downloadInfo.progress}
-                  max={100}
-                  shape="rounded"
-                  thickness="medium"
-                  className={styles.progressBarAcrossRow}
-                  aria-label={isDownloading ? 'Download progress' : 'Extraction progress'}
-                />
-              )}
             </div>
           )
         },
@@ -1045,7 +1052,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         accessorKey: 'version',
-        header: () => 'Version',
+        header: () => t('Version', 'Version'),
         size: COLUMN_WIDTHS.VERSION,
         cell: ({ row }) => {
           const listVersion = row.original.version
@@ -1067,7 +1074,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         accessorKey: 'downloads',
-        header: () => 'Popularity',
+        header: () => t('Popularité', 'Popularity'),
         size: COLUMN_WIDTHS.POPULARITY,
         cell: (info) => {
           const count = info.getValue()
@@ -1077,10 +1084,10 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         accessorKey: 'size',
-        header: () => 'Size',
+        header: () => t('Taille', 'Size'),
         size: COLUMN_WIDTHS.SIZE,
         sortingFn: (a, b) =>
-          parseSizeBytes(a.original.size ?? '') - parseSizeBytes(b.original.size ?? ''),
+          (sortMetadata.get(a.original)?.size ?? 0) - (sortMetadata.get(b.original)?.size ?? 0),
         cell: (info) => {
           const sizeValue = info.getValue()
           const sizeStr = String(sizeValue || '')
@@ -1093,14 +1100,19 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         accessorKey: 'lastUpdated',
-        header: () => 'Last Updated',
+        header: () => t('Mise à jour', 'Last Updated'),
         size: COLUMN_WIDTHS.LAST_UPDATED,
         sortingFn: (a, b) => {
-          const da = a.original.lastUpdated ? new Date(a.original.lastUpdated).getTime() : 0
-          const db = b.original.lastUpdated ? new Date(b.original.lastUpdated).getTime() : 0
+          const da = sortMetadata.get(a.original)?.updated ?? 0
+          const db = sortMetadata.get(b.original)?.updated ?? 0
           return da - db
         },
-        cell: (info) => info.getValue() || '-',
+        cell: ({ row }) => {
+          const timestamp = sortMetadata.get(row.original)?.updated
+          return timestamp
+            ? new Date(timestamp).toLocaleDateString(document.documentElement.lang || 'en')
+            : '–'
+        },
         enableResizing: true
       },
       {
@@ -1114,19 +1126,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         enableResizing: false
       }
     ]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isStarred, styles, tableWidth, toggleStarred])
+  }, [isStarred, styles, tableWidth, toggleStarred, sortMetadata, t])
 
   const table = useReactTable({
     data: filteredGames,
     columns,
     columnResizeMode: 'onChange',
-    filterFns: {
-      gameNameAndPackageFilter: filterGameNameAndPackage
-    },
     state: {
       sorting,
-      globalFilter,
       columnFilters,
       columnVisibility: { isInstalled: false, hasUpdate: false },
       columnSizing
@@ -1142,29 +1149,89 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         return next
       })
     },
-    onGlobalFilterChange: setGlobalFilter,
     onColumnFiltersChange: setColumnFilters,
     onColumnSizingChange: setColumnSizing,
-    globalFilterFn: 'gameNameAndPackageFilter',
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel()
   })
 
   const { rows } = table.getRowModel()
-  // Estimated row height scales with density: ~60 px compact → ~125 px comfortable
-  const estimatedRowHeight = Math.round(60 + (prefs.rowDensity / 100) * 65)
+  useEffect(() => {
+    if (
+      loadingGames ||
+      rows.length === 0 ||
+      performance.getEntriesByName('sidedeck:catalog-ready').length > 0
+    )
+      return
+    const frame = requestAnimationFrame(() => performance.mark('sidedeck:catalog-ready'))
+    return () => cancelAnimationFrame(frame)
+  }, [loadingGames, rows.length])
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const cardScrollRef = useRef<HTMLDivElement>(null)
+  const [cardWidth, setCardWidth] = useState(0)
+  const cardCount = Math.max(
+    1,
+    Math.min(cardColumns(prefs.cardSize), Math.floor(cardWidth / 200), 7)
+  )
+  const cardHeight = Math.max(140, (((cardWidth - (cardCount - 1) * 12) / cardCount) * 9) / 16 + 82)
+  const rowHeight = Math.round(
+    (((density === 'compact' ? 44 : 56) + prefs.rowDensity * 0.25) * scale) / 100
+  )
   const rowVirtualizer = useVirtualizer({
-    count: rows.length,
+    count: prefs.viewMode === 'table' ? rows.length : 0,
     getScrollElement: () => tableContainerRef.current,
-    estimateSize: () => estimatedRowHeight,
-    overscan: 10
+    estimateSize: () => rowHeight,
+    overscan: 4
+  })
+  const cardVirtualizer = useVirtualizer({
+    count: prefs.viewMode === 'cards' ? Math.ceil(rows.length / cardCount) : 0,
+    getScrollElement: () => cardScrollRef.current,
+    estimateSize: () => cardHeight,
+    overscan: cardCount > 6 ? 0 : 1
   })
 
-  // Re-measure all virtualised rows when density changes so scroll height stays accurate
+  useEffect(() => {
+    const element = cardScrollRef.current
+    if (!element) return
+    setCardWidth(element.clientWidth)
+    const observer = new ResizeObserver(() => setCardWidth(element.clientWidth))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [prefs.viewMode, rows.length, loadingGames, isServerMode])
+
   useEffect(() => {
     rowVirtualizer.measure()
-  }, [prefs.rowDensity])
+  }, [rowHeight, rowVirtualizer])
+  useEffect(() => {
+    cardVirtualizer.measure()
+  }, [cardHeight, cardCount, cardVirtualizer])
+
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent): void => {
+      const target = event.target
+      const editing =
+        target instanceof HTMLElement &&
+        Boolean(target.closest('input, textarea, select, [contenteditable]'))
+      if (
+        (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) ||
+        (event.key === '/' && !editing)
+      ) {
+        event.preventDefault()
+        searchRef.current?.focus()
+      }
+      if (
+        event.key === 'Escape' &&
+        isDialogOpen &&
+        !(target instanceof HTMLElement && target.closest('[role="dialog"], dialog'))
+      ) {
+        setIsDialogOpen(false)
+        setDialogGame(null)
+      }
+    }
+    window.addEventListener('keydown', focusSearch)
+    return () => window.removeEventListener('keydown', focusSearch)
+  }, [isDialogOpen, setDialogGame])
 
   // Reset the table scroll to the top whenever the user changes the filter tab
   // or the search term. The virtualized table derives its visible rows from the
@@ -1175,6 +1242,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   useEffect(() => {
     const el = tableContainerRef.current
     if (el) el.scrollTop = 0
+    if (cardScrollRef.current) cardScrollRef.current.scrollTop = 0
   }, [activeFilter, globalFilter, prefs.viewMode])
 
   // Safety net for the "search stops working while the app is busy" case: when a
@@ -1192,9 +1260,37 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows.length])
 
+  function navigateResults(event: React.KeyboardEvent<HTMLElement>, index: number): void {
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      openRow(rows[index])
+      return
+    }
+    const columns = prefs.viewMode === 'cards' ? cardCount : 1
+    const movement: Record<string, number> = {
+      ArrowUp: -columns,
+      k: -columns,
+      ArrowDown: columns,
+      j: columns
+    }
+    if (prefs.viewMode === 'cards') {
+      movement.ArrowLeft = -1
+      movement.ArrowRight = 1
+    }
+    if (!(event.key in movement)) return
+    event.preventDefault()
+    const next = Math.max(0, Math.min(rows.length - 1, index + movement[event.key]))
+    if (prefs.viewMode === 'cards') cardVirtualizer.scrollToIndex(Math.floor(next / cardCount))
+    else rowVirtualizer.scrollToIndex(next)
+    requestAnimationFrame(() =>
+      resultsRef.current?.querySelector<HTMLElement>(`[data-result-index="${next}"]`)?.focus()
+    )
+  }
+
   const formatDate = (date: Date | null): string => {
     if (!date) return 'Never'
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -1223,11 +1319,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     return 0
   }
 
-  const handleRowClick = (
-    _event: React.MouseEvent<HTMLTableRowElement>,
-    row: Row<GameInfo>
-  ): void => {
-    console.log('Row clicked for game:', row.original.name)
+  const openRow = (row: Row<GameInfo>): void => {
     setDialogGame(row.original)
     setIsDialogOpen(true)
   }
@@ -1240,9 +1332,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
 
   const handleCloseDialog = useCallback((): void => {
     setIsDialogOpen(false)
-    setTimeout(() => {
-      setDialogGame(null)
-    }, 300)
+    setDialogGame(null)
   }, [setDialogGame])
 
   const handleInstall = (game: GameInfo): void => {
@@ -1251,7 +1341,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     addDownloadToQueue(game)
       .then((success) => {
         if (success) {
-          console.log(`Successfully added ${game.releaseName} to download queue.`)
+          notify(t('Ajouté à la file de téléchargement', 'Added to the download queue'))
         } else {
           console.log(`Failed to add ${game.releaseName} to queue (might already exist).`)
         }
@@ -1270,7 +1360,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           selectedDevice
         }
       )
-      window.alert('Cannot start uninstall: Essential information is missing.')
+      notify('Cannot start uninstall: Essential information is missing.')
       return
     }
 
@@ -1291,14 +1381,12 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         }
       } else {
         console.error(`Uninstall: Failed to uninstall ${game.packageName}.`)
-        window.alert('Failed to uninstall the game.')
+        notify('Failed to uninstall the game.')
       }
       await loadPackages()
     } catch (error) {
       console.error(`Uninstall: Error during process for ${game.name}:`, error)
-      window.alert(
-        `An error occurred during the uninstall process for ${game.name}. Please check logs.`
-      )
+      notify(`An error occurred during the uninstall process for ${game.name}. Please check logs.`)
     } finally {
       setIsLoading(false)
     }
@@ -1306,7 +1394,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
 
   const handleUninstall = async (game: GameInfo): Promise<void> => {
     if (!game || !game.packageName || !selectedDevice) {
-      window.alert('Cannot start uninstall: Essential information is missing.')
+      notify('Cannot start uninstall: Essential information is missing.')
       return
     }
     if (getSkipUninstallWarning()) {
@@ -1318,7 +1406,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
 
   const handlePullToPc = async (game: GameInfo): Promise<void> => {
     if (!game || !game.packageName || !selectedDevice) {
-      window.alert('Cannot pull app: Essential information is missing.')
+      notify('Cannot pull app: Essential information is missing.')
       return
     }
     setIsLoading(true)
@@ -1326,11 +1414,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       const result = await window.api.adb.pullPackage(selectedDevice, game.packageName)
       if (result) {
         const obbNote = result.obbFileCount > 0 ? ` and ${result.obbFileCount} OBB file(s)` : ''
-        window.alert(`Saved ${result.apkCount} APK file(s)${obbNote} to:\n${result.path}`)
+        notify(`Saved ${result.apkCount} APK file(s)${obbNote} to:\n${result.path}`)
       }
     } catch (error) {
       console.error(`Pull to PC: Error for ${game.name}:`, error)
-      window.alert(`Could not copy ${game.name} to your PC. Please check logs.`)
+      notify(`Could not copy ${game.name} to your PC. Please check logs.`)
     } finally {
       setIsLoading(false)
     }
@@ -1345,7 +1433,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           selectedDevice
         }
       )
-      window.alert('Cannot start reinstall: Essential information is missing.')
+      notify('Cannot start reinstall: Essential information is missing.')
       return
     }
 
@@ -1384,7 +1472,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
             console.warn(
               `Reinstall: Failed to add ${game.releaseName} to queue. Current status: ${downloadInfo?.status}.`
             )
-            window.alert(
+            notify(
               `Reinstall for ${game.name} failed: Could not add to download queue. Please check logs.`
             )
           }
@@ -1393,13 +1481,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         console.error(
           `Reinstall: Failed to uninstall ${game.packageName}. Installation step will be skipped.`
         )
-        window.alert(`Failed to uninstall ${game.name}. Reinstall aborted.`)
+        notify(`Failed to uninstall ${game.name}. Reinstall aborted.`)
       }
     } catch (error) {
       console.error(`Reinstall: Error during process for ${game.name}:`, error)
-      window.alert(
-        `An error occurred during the reinstall process for ${game.name}. Please check logs.`
-      )
+      notify(`An error occurred during the reinstall process for ${game.name}. Please check logs.`)
     } finally {
       setIsLoading(false)
       // Refresh packages to update UI. The 'installation-completed' event should also trigger this,
@@ -1417,7 +1503,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         game,
         selectedDevice
       })
-      window.alert('Cannot start update: Essential information is missing.')
+      notify('Cannot start update: Essential information is missing.')
       handleCloseDialog()
       return
     }
@@ -1448,16 +1534,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           console.warn(
             `Update: Failed to add ${game.releaseName} to queue. Current status: ${downloadInfo?.status}.`
           )
-          window.alert(
+          notify(
             `Could not queue ${game.name} for update. It might already be in the queue or an error occurred. Please check logs.`
           )
         }
       }
     } catch (error) {
       console.error(`Update: Error during process for ${game.name}:`, error)
-      window.alert(
-        `An error occurred during the update process for ${game.name}. Please check logs.`
-      )
+      notify(`An error occurred during the update process for ${game.name}. Please check logs.`)
     }
   }
 
@@ -1476,13 +1560,13 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   const handleInstallFromCompleted = (game: GameInfo): void => {
     if (!game || !game.releaseName || !selectedDevice) {
       console.error('Missing game, releaseName, or deviceId for install from completed action')
-      window.alert('Cannot start installation: Missing required information.')
+      notify('Cannot start installation: Missing required information.')
       return
     }
     console.log(`Requesting install from completed for ${game.releaseName} on ${selectedDevice}`)
     window.api.downloads.installFromCompleted(game.releaseName, selectedDevice).catch((err) => {
       console.error('Error triggering install from completed:', err)
-      window.alert('Failed to start installation. Please check the main process logs.')
+      notify('Failed to start installation. Please check the main process logs.')
     })
   }
 
@@ -1499,7 +1583,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   // the downloaded update.
   const handleUninstallAndUpdate = async (game: GameInfo): Promise<void> => {
     if (!game || !game.packageName || !game.releaseName || !selectedDevice) {
-      window.alert('Cannot continue: Essential information is missing.')
+      notify('Cannot continue: Essential information is missing.')
       return
     }
 
@@ -1510,7 +1594,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         game.packageName
       )
       if (!uninstallSuccess) {
-        window.alert(`Failed to uninstall ${game.name}. Update aborted.`)
+        notify(`Failed to uninstall ${game.name}. Update aborted.`)
         return
       }
 
@@ -1524,9 +1608,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       }
     } catch (error) {
       console.error(`Uninstall & Update: Error during process for ${game.name}:`, error)
-      window.alert(
-        `An error occurred while uninstalling and updating ${game.name}. Please check logs.`
-      )
+      notify(`An error occurred while uninstalling and updating ${game.name}. Please check logs.`)
     } finally {
       setIsLoading(false)
       loadPackages().catch((err) =>
@@ -1545,11 +1627,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           console.log(`Successfully requested deletion of files for ${game.releaseName}.`)
         } else {
           console.error(`Failed to delete files for ${game.releaseName}.`)
-          window.alert('Failed to delete downloaded files. Check logs.')
+          notify('Failed to delete downloaded files. Check logs.')
         }
       } catch (error) {
         console.error('Error calling deleteFiles:', error)
-        window.alert('An error occurred while trying to delete downloaded files.')
+        notify('An error occurred while trying to delete downloaded files.')
       }
       handleCloseDialog()
     },
@@ -1562,7 +1644,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   const installFileManually = useCallback(
     async (filePath: string, itemName = 'file') => {
       if (!isConnected || !selectedDevice) {
-        window.alert('Please connect to a device first.')
+        notify('Please connect to a device first.')
         return
       }
       try {
@@ -1585,7 +1667,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           setInstallStatusMessage(`✅ "${fileName}" installed successfully!`)
           // Manual installs don't go through the download queue, so the
           // queue-completion notification never fires for them — notify here.
-          playSound('click')
           try {
             window.api.app.showNotification(
               'Install Complete',
@@ -1620,7 +1701,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   const handleManualInstall = useCallback(
     async (type: 'apk' | 'folder') => {
       if (!isConnected || !selectedDevice) {
-        window.alert('Please connect to a device first.')
+        notify('Please connect to a device first.')
         return
       }
 
@@ -1643,7 +1724,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   const startObbCopy = useCallback(
     async (folderPath: string) => {
       if (!isConnected || !selectedDevice) {
-        window.alert('Please connect to a device first.')
+        notify('Please connect to a device first.')
         return
       }
 
@@ -1682,7 +1763,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
 
   const handleCopyObbFolder = useCallback(async () => {
     if (!isConnected || !selectedDevice) {
-      window.alert('Please connect to a device first.')
+      notify('Please connect to a device first.')
       return
     }
 
@@ -1797,7 +1878,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       setIsDragOver(false)
 
       if (!isConnected || !selectedDevice) {
-        window.alert('Please connect to a device first.')
+        notify('Please connect to a device first.')
         return
       }
       if (isManualInstalling) return
@@ -1926,7 +2007,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     storageUsedPct > 85
       ? tokens.colorPaletteRedForeground1
       : storageUsedPct > 65
-        ? '#ffaa00'
+        ? 'var(--sd-warning)'
         : 'var(--vrcd-neon)'
 
   const CB: React.CSSProperties = {
@@ -2002,11 +2083,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       >
         <DialogSurface
           style={{
-            background: '#050514',
+            background: 'var(--sd-surface)',
             border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
             ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
             ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
-            ['--colorNeutralBackground1' as string]: '#050514'
+            ['--colorNeutralBackground1' as string]: 'var(--sd-surface)'
           }}
         >
           <DialogBody>
@@ -2114,14 +2195,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
             flexDirection: 'column',
             padding: 0,
             overflow: 'hidden',
-            background: '#050514',
+            background: 'var(--sd-surface)',
             border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
             ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
             ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
-            ['--colorNeutralBackground1' as string]: '#050514',
+            ['--colorNeutralBackground1' as string]: 'var(--sd-surface)',
             ['--colorNeutralStroke1' as string]: 'rgba(var(--vrcd-neon-raw),0.25)',
             ['--colorBrandBackground' as string]: 'var(--vrcd-neon)',
-            ['--colorNeutralForegroundOnBrand' as string]: '#050514'
+            ['--colorNeutralForegroundOnBrand' as string]: 'var(--sd-surface)'
           }}
         >
           <DialogBody
@@ -2176,11 +2257,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       >
         <DialogSurface
           style={{
-            background: '#050514',
+            background: 'var(--sd-surface)',
             border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
             ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
             ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
-            ['--colorNeutralBackground1' as string]: '#050514'
+            ['--colorNeutralBackground1' as string]: 'var(--sd-surface)'
           }}
         >
           <DialogBody>
@@ -2227,17 +2308,17 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   // cyberdeck background. No sidebar, no game list.
   if (!isServerMode) {
     const cssVars = {
-      '--colorNeutralBackground1': '#050514',
+      '--colorNeutralBackground1': 'var(--sd-surface)',
       '--colorNeutralForeground1': 'var(--vrcd-neon)',
       '--colorNeutralForeground2': 'rgba(var(--vrcd-neon-raw),0.75)',
       '--colorNeutralStroke1': 'rgba(var(--vrcd-neon-raw),0.2)',
       '--colorBrandBackground': 'var(--vrcd-neon)',
-      '--colorNeutralForegroundOnBrand': '#050514'
+      '--colorNeutralForegroundOnBrand': 'var(--sd-surface)'
     } as React.CSSProperties
 
     return (
       <div className={styles.root} style={cssVars}>
-        <div className="sideloader-stage" style={{ backgroundImage: `url(${sideloaderBg})` }}>
+        <div className="sideloader-stage">
           <div className="sideloader-screen">
             {/* Device chip */}
             <div className="sideloader-devicechip">
@@ -2469,42 +2550,31 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           </div>
         </div>
 
-        {installDialogs}
+        <Suspense fallback={null}>{installDialogs}</Suspense>
       </div>
     )
   }
 
   return (
     <div
-      className={styles.root}
+      className={mergeClasses(styles.root, isDialogOpen && 'sd-inspecting')}
       style={
         {
-          '--colorNeutralBackground1': '#050514',
-          '--colorNeutralBackground2': '#060615',
-          '--colorNeutralBackground3': '#060615',
+          '--colorNeutralBackground1': 'var(--sd-surface)',
+          '--colorNeutralBackground2': 'var(--sd-elevated)',
+          '--colorNeutralBackground3': 'var(--sd-elevated)',
           '--colorNeutralForeground1': 'var(--vrcd-neon)',
           '--colorNeutralForeground2': 'rgba(var(--vrcd-neon-raw),0.75)',
           '--colorNeutralStroke1': 'rgba(var(--vrcd-neon-raw),0.2)',
           '--colorNeutralStrokeAccessible': 'rgba(var(--vrcd-neon-raw),0.3)',
           '--colorBrandBackground': 'var(--vrcd-neon)',
-          '--colorNeutralForegroundOnBrand': '#050514'
+          '--colorNeutralForegroundOnBrand': 'var(--sd-surface)'
         } as React.CSSProperties
       }
     >
       <div className={styles.layout}>
         {/* ════════════ SIDEBAR ════════════ */}
-        {/* Floating open button shown only when sidebar is collapsed */}
-        {!sidebarOpen && (
-          <button
-            className={styles.sidebarToggleFloating}
-            onClick={() => setSidebarOpen(true)}
-            title="Expand sidebar"
-          >
-            »
-          </button>
-        )}
-
-        <div className={mergeClasses(styles.sidebar, !sidebarOpen && styles.sidebarCollapsed)}>
+        <div className={styles.sidebar} hidden={!sidebarOpen}>
           {/* Collapse toggle — sits on the right edge of the sidebar */}
           <button
             className={styles.sidebarToggleBtn}
@@ -2787,9 +2857,9 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 <MenuPopover
                   style={
                     {
-                      background: '#050514',
+                      background: 'var(--sd-surface)',
                       border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
-                      ['--colorNeutralBackground1' as string]: '#050514',
+                      ['--colorNeutralBackground1' as string]: 'var(--sd-surface)',
                       ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
                       ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
                       ['--colorNeutralStroke1' as string]: 'rgba(var(--vrcd-neon-raw),0.2)'
@@ -2884,12 +2954,22 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         {/* ════════════ MAIN ════════════ */}
         <div className={styles.sidebarMain}>
           {/* Control Row */}
-          <div className={styles.controlRow}>
+          <div className={mergeClasses('sd-catalog-toolbar', styles.controlRow)}>
+            <button
+              type="button"
+              className="sd-tools"
+              aria-expanded={sidebarOpen}
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+            >
+              {t('Outils', 'Tools')}
+            </button>
             <div className="search-wrap" style={{ flex: 1, minWidth: '140px' }}>
               <Input
                 value={searchInput}
                 onChange={handleSearchChange}
-                placeholder={'Search name/package...'}
+                ref={searchRef}
+                aria-label={t('Rechercher un jeu', 'Search games')}
+                placeholder={t('Rechercher par titre ou paquet', 'Search by title or package')}
                 type="search"
                 style={{ width: '100%' }}
               />
@@ -2899,26 +2979,26 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 onClick={() => setActiveFilter('all')}
                 className={activeFilter === 'all' ? 'active' : ''}
               >
-                {'All'} ({counts.total})
+                {t('Tous', 'All')} ({counts.total})
               </button>
               <button
                 onClick={() => setActiveFilter('installed')}
                 className={activeFilter === 'installed' ? 'active' : ''}
               >
-                {'Installed'} ({counts.installed})
+                {t('Installés', 'Installed')} ({counts.installed})
               </button>
               <button
                 onClick={() => setActiveFilter('update')}
                 className={activeFilter === 'update' ? 'active' : ''}
                 disabled={counts.updates === 0}
               >
-                {'Updates'} ({counts.updates})
+                {t('Mises à jour', 'Updates')} ({counts.updates})
               </button>
               <button
                 onClick={() => setActiveFilter('starred')}
                 className={activeFilter === 'starred' ? 'active' : ''}
               >
-                {'Starred'} ({counts.starred})
+                {t('Favoris', 'Starred')} ({counts.starred})
               </button>
               <button
                 onClick={() => setActiveFilter('port')}
@@ -2929,8 +3009,8 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 {'Ports'} ({counts.ports})
               </button>
             </div>
-            <span className="game-count">
-              {table.getFilteredRowModel().rows.length} {'displayed'}
+            <span className="game-count" role="status">
+              {table.getFilteredRowModel().rows.length} {t('résultats', 'displayed')}
             </span>
             <Button
               appearance="subtle"
@@ -2945,7 +3025,16 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   setSorting([])
                 }
               }}
-              title={prefs.viewMode === 'table' ? 'Switch to card view' : 'Switch to table view'}
+              aria-label={
+                prefs.viewMode === 'table'
+                  ? t('Vue Cartes', 'Card view')
+                  : t('Vue Tableau', 'Table view')
+              }
+              title={
+                prefs.viewMode === 'table'
+                  ? t('Vue Cartes', 'Card view')
+                  : t('Vue Tableau', 'Table view')
+              }
               style={{
                 color: 'rgba(var(--vrcd-neon-raw),0.7)',
                 border: '1px solid rgba(var(--vrcd-neon-raw),0.3)',
@@ -2973,14 +3062,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
               <PopoverSurface
                 style={{
                   minWidth: '260px',
-                  background: '#050514',
+                  background: 'var(--sd-surface)',
                   border: '1px solid rgba(var(--vrcd-neon-raw),0.3)',
                   ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
                   ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
-                  ['--colorNeutralBackground1' as string]: '#050514',
+                  ['--colorNeutralBackground1' as string]: 'var(--sd-surface)',
                   ['--colorNeutralStroke1' as string]: 'rgba(var(--vrcd-neon-raw),0.25)',
                   ['--colorBrandBackground' as string]: 'var(--vrcd-neon)',
-                  ['--colorNeutralForegroundOnBrand' as string]: '#050514'
+                  ['--colorNeutralForegroundOnBrand' as string]: 'var(--sd-surface)'
                 }}
               >
                 <div
@@ -3012,7 +3101,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                             }}
                             style={{
                               flex: 1,
-                              background: '#050514',
+                              background: 'var(--sd-surface)',
                               color: 'var(--vrcd-neon)',
                               border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
                               borderRadius: 4,
@@ -3215,9 +3304,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
             })()}
 
           {/* Content area */}
-          <div className={styles.contentArea}>
+          <div className={styles.contentArea} ref={resultsRef}>
             {loadingGames ? (
-              <div className="loading-indicator">{'Loading games library...'}</div>
+              <div className="loading-indicator">
+                {t('Chargement du catalogue…', 'Loading games library...')}
+              </div>
             ) : gamesError ? (
               <div className="error-message">{gamesError}</div>
             ) : games.length === 0 && !loadingGames ? (
@@ -3303,122 +3394,154 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   {isBusy ? 'Working...' : 'Refresh Games'}
                 </Button>
               </div>
-            ) : activeFilter === 'starred' && counts.starred === 0 ? (
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '12px',
-                  flex: 1,
-                  padding: '40px 20px',
-                  textAlign: 'center'
-                }}
-              >
-                <StarRegular fontSize={56} color="rgba(var(--vrcd-neon-raw),0.45)" />
-                <Text size={500} weight="semibold">
-                  {'No starred games'}
-                </Text>
-                <Text size={300} style={{ color: tokens.colorNeutralForeground3 }}>
-                  {'Use the star button on a game to add it here.'}
-                </Text>
-              </div>
+            ) : rows.length === 0 ? (
+              <section className="sd-state">
+                <h2>{t('Aucun résultat', 'No results')}</h2>
+                <button
+                  className="sd-tools"
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('')
+                    setActiveFilter('all')
+                    searchRef.current?.focus()
+                  }}
+                >
+                  {t('Réinitialiser les filtres', 'Reset filters')}
+                </button>
+              </section>
             ) : (
               <>
                 {prefs.viewMode === 'cards' ? (
-                  <div
-                    className="games-card-grid"
-                    style={
-                      { '--card-cols': String(cardColumns(prefs.cardSize)) } as React.CSSProperties
-                    }
-                  >
-                    {rows.map((row) => {
-                      const game = row.original
-                      const ds = game.releaseName
-                        ? downloadStatusMap.get(game.releaseName)
-                        : undefined
-                      return (
+                  <div ref={cardScrollRef} className="sd-card-scroll">
+                    <div
+                      className="sd-card-spacer"
+                      style={{ height: cardVirtualizer.getTotalSize() }}
+                    >
+                      {cardVirtualizer.getVirtualItems().map((rowGroup) => (
                         <div
-                          key={row.id}
-                          className="game-card"
-                          onClick={() => {
-                            setDialogGame(game)
-                            setIsDialogOpen(true)
-                          }}
-                          onContextMenu={(e) => {
-                            e.preventDefault()
-                            setContextMenu({ game, x: e.clientX, y: e.clientY })
+                          key={rowGroup.key}
+                          className="sd-card-row"
+                          style={{
+                            gridTemplateColumns: `repeat(${cardCount}, minmax(0, 1fr))`,
+                            transform: `translateY(${rowGroup.start}px)`
                           }}
                         >
-                          <div className="game-card-thumbnail-wrap">
-                            <img
-                              src={
-                                game.thumbnailPath
-                                  ? `file://${game.thumbnailPath}`
-                                  : game.notOnServer
-                                    ? notOnServerImage
-                                    : placeholderImage
-                              }
-                              alt={game.name}
-                            />
-                            <Button
-                              className={mergeClasses(
-                                'game-card-star',
-                                isStarred(game.packageName ?? '') && 'is-starred'
-                              )}
-                              appearance="subtle"
-                              size="small"
-                              icon={
-                                isStarred(game.packageName ?? '') ? <StarFilled /> : <StarRegular />
-                              }
-                              aria-label={
-                                isStarred(game.packageName ?? '') ? 'Unstar game' : 'Star game'
-                              }
-                              title={
-                                isStarred(game.packageName ?? '') ? 'Unstar game' : 'Star game'
-                              }
-                              disabled={!game.packageName}
-                              onClick={(event) => {
-                                event.stopPropagation()
-                                toggleStarred(game.packageName ?? '')
-                              }}
-                            />
-                            {game.isInstalled ? (
-                              <span
-                                className={`game-card-badge ${game.hasUpdate ? 'update' : 'installed'}`}
-                              >
-                                {game.hasUpdate ? 'Update' : 'Installed'}
-                              </span>
-                            ) : (
-                              (() => {
-                                const badge = getGameBadge(game)
-                                if (badge === 'new')
-                                  return <span className="game-card-badge new-game">NEW</span>
-                                if (badge === 'updated')
-                                  return (
-                                    <span className="game-card-badge updated-game">UPDATED</span>
-                                  )
-                                return null
-                              })()
-                            )}
-                          </div>
-                          <div className="game-card-body">
-                            <div className="game-card-title">{game.name}</div>
-                            <div className="game-card-meta">
-                              v{game.version}
-                              {game.size ? ` · ${game.size}` : ''}
-                            </div>
-                            {ds && ds.status !== 'Completed' && (
-                              <div className="game-card-status-text">
-                                {ds.status}
-                                {ds.progress ? ` ${ds.progress}%` : ''}
-                              </div>
-                            )}
-                          </div>
+                          {rows
+                            .slice(rowGroup.index * cardCount, (rowGroup.index + 1) * cardCount)
+                            .map((row, offset) => {
+                              const game = row.original
+                              const ds = game.releaseName
+                                ? downloadStatusMap.get(game.releaseName)
+                                : undefined
+                              return (
+                                <div
+                                  key={row.id}
+                                  className="game-card"
+                                  tabIndex={0}
+                                  data-result-index={rowGroup.index * cardCount + offset}
+                                  onKeyDown={(event) =>
+                                    navigateResults(event, rowGroup.index * cardCount + offset)
+                                  }
+                                  onClick={() => openRow(row)}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault()
+                                    setContextMenu({ game, x: e.clientX, y: e.clientY })
+                                  }}
+                                >
+                                  <div className="game-card-thumbnail-wrap">
+                                    <img
+                                      src={
+                                        game.thumbnailPath
+                                          ? `file://${game.thumbnailPath}`
+                                          : placeholderImage
+                                      }
+                                      alt=""
+                                      loading="lazy"
+                                      decoding="async"
+                                      fetchPriority="low"
+                                      width={320}
+                                      height={180}
+                                    />
+                                    <Button
+                                      className={mergeClasses(
+                                        'game-card-star',
+                                        isStarred(game.packageName ?? '') && 'is-starred'
+                                      )}
+                                      appearance="subtle"
+                                      size="small"
+                                      icon={
+                                        isStarred(game.packageName ?? '') ? (
+                                          <StarFilled />
+                                        ) : (
+                                          <StarRegular />
+                                        )
+                                      }
+                                      aria-label={
+                                        isStarred(game.packageName ?? '')
+                                          ? 'Unstar game'
+                                          : 'Star game'
+                                      }
+                                      title={
+                                        isStarred(game.packageName ?? '')
+                                          ? 'Unstar game'
+                                          : 'Star game'
+                                      }
+                                      disabled={!game.packageName}
+                                      onClick={(event) => {
+                                        event.stopPropagation()
+                                        toggleStarred(game.packageName ?? '')
+                                      }}
+                                    />
+                                    {game.isInstalled ? (
+                                      <span
+                                        className={`game-card-badge ${game.hasUpdate ? 'update' : 'installed'}`}
+                                      >
+                                        {game.hasUpdate ? 'Update' : 'Installed'}
+                                      </span>
+                                    ) : (
+                                      (() => {
+                                        const badge = getGameBadge(game)
+                                        if (badge === 'new')
+                                          return (
+                                            <span className="game-card-badge new-game">NEW</span>
+                                          )
+                                        if (badge === 'updated')
+                                          return (
+                                            <span className="game-card-badge updated-game">
+                                              UPDATED
+                                            </span>
+                                          )
+                                        return null
+                                      })()
+                                    )}
+                                  </div>
+                                  <div className="game-card-body">
+                                    <div className="game-card-title">{game.name}</div>
+                                    <div className="game-card-meta">
+                                      v{game.version}
+                                      {game.size ? ` · ${game.size}` : ''}
+                                    </div>
+                                    {ds && ds.status !== 'Completed' && (
+                                      <div className="game-card-status-text">
+                                        {['Downloading', 'Installing', 'Extracting'].includes(
+                                          ds.status
+                                        ) ? (
+                                          <ActiveGameTransfer
+                                            releaseName={game.releaseName}
+                                            compact
+                                          />
+                                        ) : (
+                                          ds.status
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )
+                            })}
                         </div>
-                      )
-                    })}
+                      ))}
+                    </div>
                   </div>
                 ) : (
                   <div
@@ -3543,7 +3666,10 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                     height: `${virtualRow.size}px`,
                                     transform: `translateY(${virtualRow.start}px)`
                                   }}
-                                  onClick={(e) => handleRowClick(e, row)}
+                                  tabIndex={0}
+                                  onClick={() => openRow(row)}
+                                  data-result-index={virtualRow.index}
+                                  onKeyDown={(event) => navigateResults(event, virtualRow.index)}
                                   onContextMenu={(e) => {
                                     e.preventDefault()
                                     setContextMenu({
@@ -3593,31 +3719,31 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       </div>
 
       {/* ════════════ DIALOGS (outside layout) ════════════ */}
-      {dialogGame && (
-        <GameDetailsDialog
-          game={dialogGame}
-          open={isDialogOpen}
-          onClose={handleCloseDialog}
-          downloadStatusMap={downloadStatusMap}
-          onInstall={handleInstall}
-          onUninstall={handleUninstall}
-          onPullToPc={handlePullToPc}
-          onReinstall={handleReinstall}
-          onUpdate={handleUpdate}
-          onRetry={handleRetry}
-          onCancelDownload={handleCancelDownload}
-          onDeleteDownloaded={handleDeleteDownloaded}
-          onInstallFromCompleted={handleInstallFromCompleted}
-          onUninstallAndUpdate={handleUninstallAndUpdate}
-          onDismissUpdateError={handleDismissUpdateError}
-          getNote={getNote}
-          isConnected={isConnected}
-          isBusy={isBusy}
-          isStarred={isStarred(dialogGame.packageName ?? '')}
-          onToggleStarred={() => toggleStarred(dialogGame.packageName ?? '')}
-        />
-      )}
-
+      <Suspense fallback={null}>
+        {dialogGame && (
+          <GameInspector
+            game={dialogGame}
+            open={isDialogOpen}
+            onClose={handleCloseDialog}
+            onInstall={handleInstall}
+            onUninstall={handleUninstall}
+            onPullToPc={handlePullToPc}
+            onReinstall={handleReinstall}
+            onUpdate={handleUpdate}
+            onRetry={handleRetry}
+            onCancelDownload={handleCancelDownload}
+            onDeleteDownloaded={handleDeleteDownloaded}
+            onInstallFromCompleted={handleInstallFromCompleted}
+            onUninstallAndUpdate={handleUninstallAndUpdate}
+            onDismissUpdateError={handleDismissUpdateError}
+            getNote={getNote}
+            isConnected={isConnected}
+            isBusy={isBusy}
+            isStarred={isStarred(dialogGame.packageName ?? '')}
+            onToggleStarred={() => toggleStarred(dialogGame.packageName ?? '')}
+          />
+        )}
+      </Suspense>
       {pendingUninstall && (
         <UninstallWarningDialog
           appName={pendingUninstall.name || pendingUninstall.releaseName}
@@ -3653,7 +3779,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
               left: Math.min(contextMenu.x, window.innerWidth - 260),
               top: Math.min(contextMenu.y, window.innerHeight - 340),
               minWidth: '240px',
-              background: '#07070f',
+              background: 'var(--sd-canvas)',
               border: '1px solid rgba(var(--vrcd-neon-raw),0.4)',
               borderRadius: '6px',
               boxShadow: '0 4px 24px rgba(0,0,0,0.6), 0 0 24px rgba(var(--vrcd-neon-raw),0.08)',
@@ -3771,7 +3897,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         </div>
       )}
 
-      {installDialogs}
+      <Suspense fallback={null}>{installDialogs}</Suspense>
     </div>
   )
 }
@@ -3783,7 +3909,7 @@ const ContextMenuItem: React.FC<{
 }> = ({ children, onClick, danger }) => {
   const [hovered, setHovered] = useState(false)
   const color = danger
-    ? '#ff5555'
+    ? 'var(--sd-danger)'
     : hovered
       ? 'var(--vrcd-neon)'
       : 'rgba(var(--vrcd-neon-raw),0.75)'

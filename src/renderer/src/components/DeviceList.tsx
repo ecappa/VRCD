@@ -1,270 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { lazy, Suspense, useCallback, useState } from 'react'
 import { useAdb } from '../hooks/useAdb'
 import { ExtendedDeviceInfo, hasBookmarkData, isWiFiBookmark } from '@shared/types'
-import { AdbShellDialog } from './AdbShellDialog'
-import { shouldShowBreach } from '../hooks/useExtrasSettings'
-import '../assets/device-list-breach.css'
+import { useLabels } from '../design/theme'
+
+const AdbShellDialog = lazy(() =>
+  import('./AdbShellDialog').then(({ AdbShellDialog }) => ({ default: AdbShellDialog }))
+)
 
 interface DeviceListProps {
   onSkip?: () => void
   onConnected?: () => void
-}
-
-// ─── Radar SVG background ─────────────────────────────────────────────────────
-const RadarBg: React.FC<{ scanning: boolean }> = ({ scanning }) => (
-  <div
-    style={{
-      position: 'absolute',
-      inset: 0,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      pointerEvents: 'none',
-      overflow: 'hidden'
-    }}
-  >
-    <svg width="520" height="520" viewBox="0 0 520 520" style={{ opacity: 0.18 }}>
-      <circle
-        cx="260"
-        cy="260"
-        r="240"
-        fill="none"
-        stroke="var(--vrcd-neon)"
-        strokeWidth="1"
-        className="breach-radar-ring"
-      />
-      <circle
-        cx="260"
-        cy="260"
-        r="180"
-        fill="none"
-        stroke="var(--vrcd-neon)"
-        strokeWidth="0.8"
-        className="breach-radar-ring-2"
-      />
-      <circle
-        cx="260"
-        cy="260"
-        r="120"
-        fill="none"
-        stroke="var(--vrcd-neon)"
-        strokeWidth="0.6"
-        className="breach-radar-ring"
-        style={{ animationDelay: '0.8s' }}
-      />
-      <circle
-        cx="260"
-        cy="260"
-        r="60"
-        fill="none"
-        stroke="var(--vrcd-neon)"
-        strokeWidth="0.5"
-        className="breach-radar-ring-2"
-        style={{ animationDelay: '1.2s' }}
-      />
-      {/* Crosshairs */}
-      <line x1="260" y1="0" x2="260" y2="520" stroke="var(--vrcd-neon)" strokeWidth="0.4" />
-      <line x1="0" y1="260" x2="520" y2="260" stroke="var(--vrcd-neon)" strokeWidth="0.4" />
-      {/* Diagonal cross */}
-      <line x1="80" y1="80" x2="440" y2="440" stroke="var(--vrcd-neon)" strokeWidth="0.2" />
-      <line x1="440" y1="80" x2="80" y2="440" stroke="var(--vrcd-neon)" strokeWidth="0.2" />
-      {/* Radar sweep — only when actively scanning */}
-      {scanning && (
-        <g className="breach-radar-sweep">
-          <defs>
-            <radialGradient id="sweepGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="var(--vrcd-neon)" stopOpacity="0" />
-              <stop offset="100%" stopColor="var(--vrcd-neon)" stopOpacity="0.5" />
-            </radialGradient>
-          </defs>
-          <path d="M260,260 L260,20 A240,240 0 0,1 456,130 Z" fill="url(#sweepGrad)" />
-        </g>
-      )}
-    </svg>
-    {/* Scanlines */}
-    <div className="breach-scanlines" style={{ position: 'absolute', inset: 0 }} />
-  </div>
-)
-
-// ─── Breach sequence steps ────────────────────────────────────────────────────
-const BREACH_STEPS = [
-  { id: 'locate', text: '> locating target device...', ms: 320 },
-  { id: 'port', text: '> opening port 5555...', ms: 380 },
-  { id: 'handshake', text: '> negotiating handshake...', ms: 520 },
-  { id: 'auth', text: '> bypassing auth layer...', ms: 450 },
-  { id: 'inject', text: '> injecting ADB payload...', ms: 380 },
-  { id: 'shell', text: '> shell access granted.', ms: 0 }
-]
-
-type StepState = 'pending' | 'active' | 'done' | 'error'
-
-interface BreachStep {
-  id: string
-  text: string
-  state: StepState
-}
-
-const BreachSequence: React.FC<{
-  deviceName: string
-  onComplete: () => void
-  onError: () => void
-  error: boolean
-}> = ({ deviceName, onComplete, onError, error }) => {
-  const [steps, setSteps] = useState<BreachStep[]>(
-    BREACH_STEPS.map((s) => ({ id: s.id, text: s.text, state: 'pending' as StepState }))
-  )
-  const [done, setDone] = useState(false)
-  const cancelRef = useRef(false)
-
-  useEffect(() => {
-    cancelRef.current = false
-    let delay = 0
-    BREACH_STEPS.forEach((step, i) => {
-      const startAt = delay
-      const isLast = i === BREACH_STEPS.length - 1
-
-      // Mark step as active
-      setTimeout(() => {
-        if (cancelRef.current) return
-        setSteps((prev) => prev.map((s, idx) => (idx === i ? { ...s, state: 'active' } : s)))
-      }, startAt)
-
-      // Mark step as done
-      setTimeout(
-        () => {
-          if (cancelRef.current) return
-          setSteps((prev) => prev.map((s, idx) => (idx === i ? { ...s, state: 'done' } : s)))
-          if (isLast) {
-            setDone(true)
-            setTimeout(() => {
-              if (!cancelRef.current) onComplete()
-            }, 600)
-          }
-        },
-        startAt + step.ms + 120
-      )
-
-      delay += step.ms + 120
-    })
-
-    return () => {
-      cancelRef.current = true
-    }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (error) {
-      cancelRef.current = true
-      setSteps((prev) => prev.map((s) => (s.state === 'active' ? { ...s, state: 'error' } : s)))
-    }
-  }, [error])
-
-  const S = { fontFamily: 'var(--vrcd-font-mono)', fontSize: '13px', letterSpacing: '0.04em' }
-
-  return (
-    <div
-      style={{
-        padding: '20px 24px',
-        minHeight: '200px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px'
-      }}
-    >
-      <div
-        style={{
-          ...S,
-          color: 'rgba(var(--vrcd-neon-raw),0.5)',
-          fontSize: '10px',
-          letterSpacing: '0.16em',
-          marginBottom: '8px'
-        }}
-      >
-        TARGET: <span style={{ color: 'var(--vrcd-neon)' }}>{deviceName}</span>
-      </div>
-      {steps.map((step, i) => {
-        const color =
-          step.state === 'done'
-            ? 'var(--vrcd-neon)'
-            : step.state === 'active'
-              ? 'rgba(var(--vrcd-neon-raw),0.7)'
-              : step.state === 'error'
-                ? '#ff4444'
-                : 'rgba(var(--vrcd-neon-raw),0.25)'
-        const glow =
-          step.state === 'done'
-            ? '0 0 8px rgba(var(--vrcd-neon-raw),0.6)'
-            : step.state === 'error'
-              ? '0 0 8px rgba(255,68,68,0.6)'
-              : 'none'
-        const prefix =
-          step.state === 'done'
-            ? '✓'
-            : step.state === 'error'
-              ? '✗'
-              : step.state === 'active'
-                ? '▶'
-                : '·'
-        return (
-          <div
-            key={step.id}
-            className="breach-step"
-            style={{
-              ...S,
-              color,
-              textShadow: glow,
-              animationDelay: `${i * 0.05}s`,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}
-          >
-            <span style={{ width: '12px', flexShrink: 0, fontSize: '10px' }}>{prefix}</span>
-            <span>{step.text}</span>
-            {step.state === 'active' && (
-              <span className="breach-step-cursor" style={{ color: 'var(--vrcd-neon)' }}>
-                █
-              </span>
-            )}
-          </div>
-        )
-      })}
-      {error && (
-        <div
-          style={{
-            ...S,
-            color: '#ff4444',
-            marginTop: '8px',
-            textShadow: '0 0 8px rgba(255,68,68,0.5)'
-          }}
-        >
-          ✗ CONNECTION FAILED — retrying...
-          <button
-            className="breach-btn"
-            style={{ marginLeft: '12px', fontSize: '10px', padding: '3px 10px' }}
-            onClick={onError}
-          >
-            ABORT
-          </button>
-        </div>
-      )}
-      {done && !error && (
-        <div
-          style={{
-            ...S,
-            color: 'var(--vrcd-neon)',
-            marginTop: '8px',
-            fontWeight: 'bold',
-            textShadow:
-              '0 0 12px rgba(var(--vrcd-neon-raw),0.9), 0 0 24px rgba(var(--vrcd-neon-raw),0.5)',
-            letterSpacing: '0.12em'
-          }}
-        >
-          ■■■ SHELL ACCESS GRANTED ■■■
-        </div>
-      )}
-    </div>
-  )
 }
 
 // ─── Signal bar widget ────────────────────────────────────────────────────────
@@ -547,7 +292,7 @@ const TargetCard: React.FC<TargetCardProps> = ({
               style={{
                 ...S,
                 fontSize: '10px',
-                color: '#ffaa00',
+                color: 'var(--sd-warning)',
                 lineHeight: 1.5,
                 marginTop: '4px',
                 padding: '6px 8px',
@@ -573,7 +318,7 @@ const TargetCard: React.FC<TargetCardProps> = ({
               style={{
                 ...S,
                 fontSize: '10px',
-                color: '#ffaa00',
+                color: 'var(--sd-warning)',
                 lineHeight: 1.5,
                 marginTop: '4px',
                 padding: '6px 8px',
@@ -715,7 +460,7 @@ const TargetCard: React.FC<TargetCardProps> = ({
               fontSize: '10px',
               padding: '5px 12px',
               borderColor: 'rgba(255,170,0,0.5)',
-              color: '#ffaa00'
+              color: 'var(--sd-warning)'
             }}
           >
             ↻ RESET ADB
@@ -729,7 +474,7 @@ const TargetCard: React.FC<TargetCardProps> = ({
               fontSize: '10px',
               padding: '5px 12px',
               borderColor: 'rgba(255,170,0,0.5)',
-              color: '#ffaa00'
+              color: 'var(--sd-warning)'
             }}
           >
             {usbFixing ? 'FIXING...' : '⚙ FIX USB ACCESS'}
@@ -860,24 +605,10 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
     disconnectDevice
   } = useAdb()
 
-  const [tcpIpAddress] = useState('')
+  const t = useLabels()
   const [connectingDeviceId, setConnectingDeviceId] = useState<string | null>(null)
   const [connectionErrorId, setConnectionErrorId] = useState<string | null>(null)
   const [shellDialogDeviceId, setShellDialogDeviceId] = useState<string | null>(null)
-  const [breachTargetId, setBreachTargetId] = useState<string | null>(null)
-  const [breachError, setBreachError] = useState(false)
-  const breachEnabled = useRef(shouldShowBreach()).current
-
-  // Auto-connect: when a Quest appears and nothing connected yet
-  const hasAutoConnected = React.useRef(false)
-  useEffect(() => {
-    if (isConnected || isLoading || hasAutoConnected.current) return
-    const q = devices.find((d) => d.isQuestDevice && (d.type === 'device' || d.type === 'emulator'))
-    if (!q) return
-    hasAutoConnected.current = true
-    handleConnect(q.id)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [devices, isConnected, isLoading])
 
   const bookmarkedIps = React.useMemo(
     () =>
@@ -894,29 +625,22 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
     async (serial: string): Promise<void> => {
       setConnectingDeviceId(serial)
       setConnectionErrorId(null)
-      setBreachError(false)
-
-      if (breachEnabled) setBreachTargetId(serial)
 
       try {
         const success = await connectToDevice(serial)
         if (success) {
           setConnectionErrorId(null)
-          if (!breachEnabled && onConnected) onConnected()
+          onConnected?.()
         } else {
-          setBreachError(true)
           setConnectionErrorId(serial)
-          setBreachTargetId(null)
         }
       } catch {
-        setBreachError(true)
         setConnectionErrorId(serial)
-        setBreachTargetId(null)
       } finally {
         setConnectingDeviceId(null)
       }
     },
-    [breachEnabled, connectToDevice, onConnected]
+    [connectToDevice, onConnected]
   )
 
   const handleConnectBookmark = useCallback(
@@ -925,41 +649,23 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
       const { ipAddress, port, id } = device.bookmarkData
       setConnectingDeviceId(device.id)
       setConnectionErrorId(null)
-      setBreachError(false)
-
-      if (breachEnabled) setBreachTargetId(device.id)
 
       try {
         const success = await connectTcpDevice(ipAddress, port)
         if (success) {
           await window.api.wifiBookmarks.updateLastConnected(id)
-          if (!breachEnabled && onConnected) onConnected()
+          onConnected?.()
         } else {
-          setBreachError(true)
           setConnectionErrorId(device.id)
-          setBreachTargetId(null)
         }
       } catch {
-        setBreachError(true)
         setConnectionErrorId(device.id)
-        setBreachTargetId(null)
       } finally {
         setConnectingDeviceId(null)
       }
     },
-    [breachEnabled, connectTcpDevice, onConnected]
+    [connectTcpDevice, onConnected]
   )
-
-  const handleBreachComplete = useCallback(() => {
-    setBreachTargetId(null)
-    if (onConnected) onConnected()
-  }, [onConnected])
-
-  const handleBreachAbort = useCallback(() => {
-    setBreachTargetId(null)
-    setBreachError(false)
-    setConnectingDeviceId(null)
-  }, [])
 
   const handleAddTcp = useCallback(
     async (ip: string, port: number): Promise<void> => {
@@ -1005,12 +711,6 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
   // ── rendering helpers ──
   const S = { fontFamily: 'var(--vrcd-font-mono)' }
 
-  // The device currently in a breach animation
-  const breachDevice = breachTargetId ? devices.find((d) => d.id === breachTargetId) : null
-  const breachDeviceName = breachDevice
-    ? (breachDevice.friendlyModelName || breachDevice.model || breachDevice.id).toUpperCase()
-    : tcpIpAddress || '...'
-
   return (
     <div
       style={{
@@ -1019,7 +719,7 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
         justifyContent: 'center',
         minHeight: '100%',
         padding: '24px',
-        background: '#050514',
+        background: 'var(--sd-surface)',
         backgroundImage:
           'linear-gradient(rgba(var(--vrcd-neon-raw),0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--vrcd-neon-raw),0.025) 1px, transparent 1px)',
         backgroundSize: '40px 40px',
@@ -1027,9 +727,6 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
         overflow: 'hidden'
       }}
     >
-      {/* Radar background */}
-      <RadarBg scanning={isLoading || connectingDeviceId !== null} />
-
       {/* Main panel */}
       <div
         style={{
@@ -1037,7 +734,7 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
           zIndex: 2,
           width: '100%',
           maxWidth: '640px',
-          background: 'rgba(5,5,20,0.88)',
+          background: 'var(--sd-surface)',
           border: '1px solid rgba(var(--vrcd-neon-raw),0.28)',
           borderRadius: '8px',
           backdropFilter: 'blur(6px)',
@@ -1068,7 +765,7 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
                 textShadow: '0 0 10px rgba(var(--vrcd-neon-raw),0.6)'
               }}
             >
-              TARGET ACQUISITION
+              {t('Appareils détectés', 'Connected devices')}
             </span>
             {isLoading && (
               <span
@@ -1080,7 +777,7 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
                   animation: 'cursorBlink 1s step-end infinite'
                 }}
               >
-                SCANNING...
+                {t('Recherche…', 'Scanning…')}
               </span>
             )}
           </div>
@@ -1091,7 +788,7 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
               disabled={isLoading}
               style={{ fontSize: '10px', padding: '5px 12px' }}
             >
-              {isLoading ? '◉ SCANNING' : '↺ SCAN'}
+              {isLoading ? t('Recherche…', 'Scanning…') : t('Actualiser', 'Refresh')}
             </button>
             {onSkip && !isConnected && (
               <button
@@ -1099,7 +796,7 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
                 onClick={onSkip}
                 style={{ fontSize: '10px', padding: '5px 12px' }}
               >
-                ⟩ OFFLINE MODE
+                {t('Catalogue hors ligne', 'Offline catalog')}
               </button>
             )}
             {onSkip && isConnected && (
@@ -1108,180 +805,169 @@ const DeviceList: React.FC<DeviceListProps> = ({ onSkip, onConnected }) => {
                 onClick={onSkip}
                 style={{ fontSize: '10px', padding: '5px 12px' }}
               >
-                ⟩ CONTINUE
+                {t('Retour au catalogue', 'Return to catalog')}
               </button>
             )}
           </div>
         </div>
 
-        {/* Breach sequence overlay */}
-        {breachEnabled && breachTargetId && (
-          <BreachSequence
-            deviceName={breachDeviceName}
-            onComplete={handleBreachComplete}
-            onError={handleBreachAbort}
-            error={breachError}
-          />
-        )}
-
-        {/* Normal content (hidden during breach) */}
-        {(!breachEnabled || !breachTargetId) && (
-          <div style={{ padding: '16px 20px' }}>
-            {/* Error banner */}
-            {error && (
-              <div
-                style={{
-                  ...S,
-                  fontSize: '12px',
-                  color: '#ff4444',
-                  padding: '10px 14px',
-                  background: 'rgba(255,68,68,0.05)',
-                  border: '1px solid rgba(255,68,68,0.3)',
-                  borderRadius: '4px',
-                  marginBottom: '12px'
-                }}
-              >
-                ✗ ERROR: {error}
-              </div>
-            )}
-
-            {/* Add target form */}
-            <AddTargetForm onAdd={handleAddTcp} disabled={isLoading} />
-
-            {/* Device list area */}
-            <div style={{ minHeight: '140px' }}>
-              {!error && isLoading && devices.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-                  <div
-                    style={{
-                      ...S,
-                      color: 'rgba(var(--vrcd-neon-raw),0.5)',
-                      fontSize: '12px',
-                      letterSpacing: '0.14em',
-                      marginBottom: '8px'
-                    }}
-                  >
-                    SCANNING NETWORK...
-                  </div>
-                  <div
-                    style={{
-                      ...S,
-                      color: 'rgba(var(--vrcd-neon-raw),0.25)',
-                      fontSize: '10px',
-                      letterSpacing: '0.1em'
-                    }}
-                  >
-                    NO TARGETS FOUND
-                  </div>
-                </div>
-              )}
-
-              {!error && !isLoading && devices.length === 0 && (
-                <div style={{ textAlign: 'center', padding: '40px 20px' }}>
-                  <div
-                    style={{
-                      ...S,
-                      color: 'rgba(var(--vrcd-neon-raw),0.35)',
-                      fontSize: '13px',
-                      letterSpacing: '0.1em',
-                      marginBottom: '6px'
-                    }}
-                  >
-                    NO TARGETS DETECTED
-                  </div>
-                  <div
-                    style={{
-                      ...S,
-                      color: 'rgba(var(--vrcd-neon-raw),0.2)',
-                      fontSize: '11px',
-                      lineHeight: 1.7
-                    }}
-                  >
-                    Connect device via USB or save a WiFi target above.
-                    <br />
-                    Ensure ADB debugging is enabled on the headset.
-                  </div>
-                </div>
-              )}
-
-              {devices.map((device) => {
-                const isCurrent = selectedDevice === device.id && isConnected
-                const isConnecting = connectingDeviceId === device.id
-                const hasError = connectionErrorId === device.id
-
-                return (
-                  <TargetCard
-                    key={device.id}
-                    device={device}
-                    isConnected={isCurrent}
-                    isConnecting={isConnecting}
-                    connectionError={hasError}
-                    onConnect={() => {
-                      if (hasBookmarkData(device)) {
-                        handleConnectBookmark(device)
-                      } else {
-                        handleConnect(device.id)
-                      }
-                    }}
-                    onDisconnect={() => handleDisconnect(device)}
-                    onBookmark={() => handleBookmark(device)}
-                    onDeleteBookmark={() => handleDeleteBookmark(device)}
-                    onOpenShell={() => setShellDialogDeviceId(device.id)}
-                    isAlreadyBookmarked={
-                      !!device.ipAddress && bookmarkedIps.includes(device.ipAddress)
-                    }
-                  />
-                )
-              })}
+        <div style={{ padding: '16px 20px' }}>
+          {/* Error banner */}
+          {error && (
+            <div
+              style={{
+                ...S,
+                fontSize: '12px',
+                color: '#ff4444',
+                padding: '10px 14px',
+                background: 'rgba(255,68,68,0.05)',
+                border: '1px solid rgba(255,68,68,0.3)',
+                borderRadius: '4px',
+                marginBottom: '12px'
+              }}
+            >
+              ✗ ERROR: {error}
             </div>
+          )}
 
-            {/* Footer: connected status */}
-            {isConnected && (
-              <div
-                style={{
-                  marginTop: '12px',
-                  paddingTop: '12px',
-                  borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
-              >
-                <span
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    background: 'var(--vrcd-neon)',
-                    boxShadow: '0 0 8px rgba(var(--vrcd-neon-raw),0.8)',
-                    display: 'inline-block',
-                    flexShrink: 0
-                  }}
-                />
-                <span
+          {/* Add target form */}
+          <AddTargetForm onAdd={handleAddTcp} disabled={isLoading} />
+
+          {/* Device list area */}
+          <div style={{ minHeight: '140px' }}>
+            {!error && isLoading && devices.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+                <div
                   style={{
                     ...S,
-                    fontSize: '11px',
-                    color: 'rgba(var(--vrcd-neon-raw),0.7)',
-                    letterSpacing: '0.08em'
+                    color: 'rgba(var(--vrcd-neon-raw),0.5)',
+                    fontSize: '12px',
+                    letterSpacing: '0.14em',
+                    marginBottom: '8px'
                   }}
                 >
-                  SECURE LINK ESTABLISHED
-                </span>
+                  SCANNING NETWORK...
+                </div>
+                <div
+                  style={{
+                    ...S,
+                    color: 'rgba(var(--vrcd-neon-raw),0.25)',
+                    fontSize: '10px',
+                    letterSpacing: '0.1em'
+                  }}
+                >
+                  NO TARGETS FOUND
+                </div>
               </div>
             )}
+
+            {!error && !isLoading && devices.length === 0 && (
+              <div style={{ textAlign: 'center', padding: '40px 20px' }}>
+                <div
+                  style={{
+                    ...S,
+                    color: 'rgba(var(--vrcd-neon-raw),0.35)',
+                    fontSize: '13px',
+                    letterSpacing: '0.1em',
+                    marginBottom: '6px'
+                  }}
+                >
+                  NO TARGETS DETECTED
+                </div>
+                <div
+                  style={{
+                    ...S,
+                    color: 'rgba(var(--vrcd-neon-raw),0.2)',
+                    fontSize: '11px',
+                    lineHeight: 1.7
+                  }}
+                >
+                  Connect device via USB or save a WiFi target above.
+                  <br />
+                  Ensure ADB debugging is enabled on the headset.
+                </div>
+              </div>
+            )}
+
+            {devices.map((device) => {
+              const isCurrent = selectedDevice === device.id && isConnected
+              const isConnecting = connectingDeviceId === device.id
+              const hasError = connectionErrorId === device.id
+
+              return (
+                <TargetCard
+                  key={device.id}
+                  device={device}
+                  isConnected={isCurrent}
+                  isConnecting={isConnecting}
+                  connectionError={hasError}
+                  onConnect={() => {
+                    if (hasBookmarkData(device)) {
+                      handleConnectBookmark(device)
+                    } else {
+                      handleConnect(device.id)
+                    }
+                  }}
+                  onDisconnect={() => handleDisconnect(device)}
+                  onBookmark={() => handleBookmark(device)}
+                  onDeleteBookmark={() => handleDeleteBookmark(device)}
+                  onOpenShell={() => setShellDialogDeviceId(device.id)}
+                  isAlreadyBookmarked={
+                    !!device.ipAddress && bookmarkedIps.includes(device.ipAddress)
+                  }
+                />
+              )
+            })}
           </div>
-        )}
+
+          {/* Footer: connected status */}
+          {isConnected && (
+            <div
+              style={{
+                marginTop: '12px',
+                paddingTop: '12px',
+                borderTop: '1px solid rgba(var(--vrcd-neon-raw),0.1)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px'
+              }}
+            >
+              <span
+                style={{
+                  width: '8px',
+                  height: '8px',
+                  borderRadius: '50%',
+                  background: 'var(--vrcd-neon)',
+                  boxShadow: '0 0 8px rgba(var(--vrcd-neon-raw),0.8)',
+                  display: 'inline-block',
+                  flexShrink: 0
+                }}
+              />
+              <span
+                style={{
+                  ...S,
+                  fontSize: '11px',
+                  color: 'rgba(var(--vrcd-neon-raw),0.7)',
+                  letterSpacing: '0.08em'
+                }}
+              >
+                {t('Casque connecté', 'Headset connected')}
+              </span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ADB Shell Dialog */}
-      {shellDialogDeviceId && (
-        <AdbShellDialog
-          deviceId={shellDialogDeviceId}
-          isOpen={true}
-          onDismiss={() => setShellDialogDeviceId(null)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {shellDialogDeviceId && (
+          <AdbShellDialog
+            deviceId={shellDialogDeviceId}
+            isOpen
+            onDismiss={() => setShellDialogDeviceId(null)}
+          />
+        )}
+      </Suspense>
     </div>
   )
 }

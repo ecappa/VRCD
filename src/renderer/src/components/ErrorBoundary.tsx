@@ -38,7 +38,7 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: '#050514',
+          backgroundColor: 'var(--sd-surface)',
           gap: '20px',
           fontFamily: 'var(--vrcd-font-mono)',
           padding: '40px'

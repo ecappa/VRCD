@@ -1,12 +1,11 @@
 import React, { ReactNode, useEffect, useState, useCallback, useMemo, useRef } from 'react'
-import { DownloadContext, DownloadContextType } from './DownloadContext'
+import { CatalogDownloadsContext, DownloadContext, DownloadContextType } from './DownloadContext'
 import {
   DownloadItem,
   DownloadStorageStatus,
   GameInfo,
   ExistingDownloadAction
 } from '@shared/types'
-import { playSound } from '../hooks/useSoundEffects'
 
 interface DownloadProviderProps {
   children: ReactNode
@@ -19,6 +18,27 @@ interface PendingPrompt {
 
 export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) => {
   const [queue, setQueue] = useState<DownloadItem[]>([])
+  const [catalogQueue, setCatalogQueue] = useState<DownloadItem[]>([])
+  const updateQueue = useCallback((next: DownloadItem[]): void => {
+    setQueue(next)
+    setCatalogQueue((previous) => {
+      if (
+        previous.length === next.length &&
+        previous.every((item, index) => {
+          const other = next[index]
+          return (
+            item.releaseName === other.releaseName &&
+            item.status === other.status &&
+            item.error === other.error &&
+            item.downloadPath === other.downloadPath
+          )
+        })
+      )
+        return previous
+      return next
+    })
+  }, [])
+
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [storageStatus, setStorageStatus] = useState<DownloadStorageStatus>({
@@ -42,6 +62,8 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
 
   useEffect(() => {
     let isMounted = true
+    let queueEventReceived = false
+    let storageEventReceived = false
     setIsLoading(true)
 
     Promise.all([window.api.downloads.getQueue(), window.api.downloads.getStorageStatus()])
@@ -50,11 +72,13 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
           // Seed the notified set from items already Completed at load time, so
           // downloads that finished in a previous session don't fire a
           // notification the first time the queue updates.
-          notifiedCompletedRef.current = new Set(
-            initialQueue.filter((i) => i.status === 'Completed').map((i) => i.releaseName)
-          )
-          setQueue(initialQueue)
-          setStorageStatus(initialStorageStatus)
+          if (!queueEventReceived) {
+            notifiedCompletedRef.current = new Set(
+              initialQueue.filter((i) => i.status === 'Completed').map((i) => i.releaseName)
+            )
+            updateQueue(initialQueue)
+          }
+          if (!storageEventReceived) setStorageStatus(initialStorageStatus)
         }
       })
       .catch((err) => {
@@ -66,6 +90,7 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
       })
 
     const removeUpdateListener = window.api.downloads.onQueueUpdated((updatedQueue) => {
+      queueEventReceived = true
       // Fire the notification + sound once per completion. Track which releases
       // we've already notified in a ref (see notifiedCompletedRef) so this
       // survives across events — a fresh compare against component state here
@@ -77,7 +102,6 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
         stillCompleted.add(item.releaseName)
         if (notified.has(item.releaseName)) continue
         notified.add(item.releaseName)
-        playSound('click')
         try {
           window.api.app.showNotification(
             'Download Complete',
@@ -92,10 +116,11 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
       for (const name of notified) {
         if (!stillCompleted.has(name)) notified.delete(name)
       }
-      setQueue(updatedQueue)
+      updateQueue(updatedQueue)
       setError(null)
     })
     const removeStorageListener = window.api.downloads.onStorageStatusChanged((status) => {
+      storageEventReceived = true
       setStorageStatus(status)
       if (status.state === 'available') setError(null)
     })
@@ -105,7 +130,7 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
       removeUpdateListener()
       removeStorageListener()
     }
-  }, [])
+  }, [updateQueue])
 
   const addToQueue = useCallback(async (game: GameInfo): Promise<boolean> => {
     console.log(`Context: Adding ${game.releaseName} to queue...`)
@@ -274,9 +299,9 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
     }
   }, [])
 
-  const value = useMemo<DownloadContextType>(
+  const catalogValue = useMemo<DownloadContextType>(
     () => ({
-      queue,
+      queue: catalogQueue,
       isLoading,
       error,
       storageStatus,
@@ -294,7 +319,7 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
       deleteFiles
     }),
     [
-      queue,
+      catalogQueue,
       isLoading,
       error,
       storageStatus,
@@ -313,9 +338,13 @@ export const DownloadProvider: React.FC<DownloadProviderProps> = ({ children }) 
     ]
   )
 
+  const value = useMemo(() => ({ ...catalogValue, queue }), [catalogValue, queue])
+
   return (
     <DownloadContext.Provider value={value}>
-      {children}
+      <CatalogDownloadsContext.Provider value={catalogValue}>
+        {children}
+      </CatalogDownloadsContext.Provider>
       {pendingPrompt && (
         <ExistingDownloadPromptDialog
           gameName={pendingPrompt.game.name || pendingPrompt.game.releaseName}

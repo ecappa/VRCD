@@ -382,7 +382,7 @@ const NoteRenderer: React.FC<NoteRendererProps> = ({ note, selectedDevice, downl
                 borderRadius: 3,
                 background: r.ok ? 'rgba(var(--vrcd-neon-raw),0.06)' : 'rgba(255,50,50,0.08)',
                 border: `1px solid ${r.ok ? 'rgba(var(--vrcd-neon-raw),0.2)' : 'rgba(255,50,50,0.4)'}`,
-                color: r.ok ? 'rgba(var(--vrcd-neon-raw),0.85)' : '#ff5555',
+                color: r.ok ? 'rgba(var(--vrcd-neon-raw),0.85)' : 'var(--sd-danger)',
                 whiteSpace: 'pre-wrap',
                 wordBreak: 'break-word',
                 fontSize: 11

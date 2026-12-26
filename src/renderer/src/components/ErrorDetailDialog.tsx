@@ -3,8 +3,8 @@ import { Dialog, DialogSurface, DialogBody, Button, Text } from '@fluentui/react
 import { CopyRegular } from '@fluentui/react-icons'
 
 const NEON = 'var(--vrcd-neon)'
-const BG = '#030310'
-const RED = '#ff5555'
+const BG = 'var(--sd-surface)'
+const RED = 'var(--sd-danger)'
 
 const SURFACE_VARS = {
   '--colorNeutralBackground1': BG,

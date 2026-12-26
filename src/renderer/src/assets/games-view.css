@@ -144,7 +144,7 @@
   display: flex;
   flex-direction: column;
   border: 1px solid rgba(var(--vrcd-neon-raw), 0.2);
-  background-color: #050514;
+  background-color: var(--sd-surface);
 }
 
 .games-toolbar-right {
@@ -163,7 +163,7 @@
   border: 1px solid rgba(var(--vrcd-neon-raw), 0.2);
   border-radius: 4px;
   position: relative;
-  background-color: #050514;
+  background-color: var(--sd-surface);
 }
 
 .games-table {
@@ -195,14 +195,14 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: rgba(var(--vrcd-neon-raw), 0.88);
-  background-color: #050514;
+  background-color: var(--sd-surface);
 }
 
 .games-table th {
   font-weight: 600;
   color: var(--vrcd-neon);
   border-bottom: 1px solid rgba(var(--vrcd-neon-raw), 0.3);
-  background-color: #050514;
+  background-color: var(--sd-surface);
 }
 
 /* Cell Styling for Name/Package */
@@ -398,7 +398,7 @@
 
 /* Alternating row colours */
 .table-wrapper.alternating-rows tr.row-even td {
-  background-color: var(--row-even-color, #050514);
+  background-color: var(--row-even-color, var(--sd-surface));
 }
 .table-wrapper.alternating-rows tr.row-odd td {
   background-color: var(--row-odd-color, rgba(var(--vrcd-neon-raw), 0.06));
@@ -441,7 +441,7 @@
   border-radius: 8px;
   overflow: hidden;
   cursor: pointer;
-  background-color: #050514;
+  background-color: var(--sd-surface);
   border: 1px solid rgba(var(--vrcd-neon-raw), 0.3);
   transition:
     transform 0.15s,
@@ -462,7 +462,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1 / 1;
-  background-color: #02020e;
+  background-color: var(--sd-elevated);
   overflow: hidden;
 }
 
@@ -495,7 +495,7 @@
   height: 30px;
   padding: 0;
   color: rgba(var(--vrcd-neon-raw), 0.75);
-  background: rgba(5, 5, 20, 0.82);
+  background: var(--sd-surface);
   border: 1px solid rgba(var(--vrcd-neon-raw), 0.35);
   border-radius: 50%;
   box-shadow: 0 0 8px rgba(0, 0, 0, 0.55);
@@ -519,7 +519,7 @@
 .game-card-star:focus-visible,
 .game-card-star.is-starred {
   color: var(--vrcd-neon);
-  background: rgba(5, 5, 20, 0.95);
+  background: var(--sd-surface);
   border-color: rgba(var(--vrcd-neon-raw), 0.75);
   box-shadow: 0 0 9px rgba(var(--vrcd-neon-raw), 0.3);
 }
@@ -555,7 +555,7 @@
 
 .game-card-badge.installed {
   background: rgba(var(--vrcd-neon-raw), 0.85);
-  color: #050514;
+  color: var(--sd-surface);
   font-family: var(--vrcd-font-mono);
 }
 
@@ -567,13 +567,13 @@
 
 .game-card-badge.new-game {
   background: rgba(var(--vrcd-neon-raw), 0.9);
-  color: #050514;
+  color: var(--sd-surface);
   font-family: var(--vrcd-font-mono);
 }
 
 .game-card-badge.updated-game {
   background: rgba(255, 165, 0, 0.9);
-  color: #050514;
+  color: var(--sd-surface);
   font-family: var(--vrcd-font-mono);
 }
 
@@ -616,7 +616,7 @@
 
 /* ── Neon-themed search Input ──────────────────────────────────────────────── */
 .search-wrap .fui-Input {
-  background-color: #050514;
+  background-color: var(--sd-surface);
   border-color: rgba(var(--vrcd-neon-raw), 0.3);
   font-family: var(--vrcd-font-mono);
 }
@@ -651,7 +651,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #050514;
+  background-color: var(--sd-surface);
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
@@ -876,7 +876,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(5, 5, 20, 0.82);
+  background: var(--sd-surface);
   backdrop-filter: blur(3px);
   animation: gdo-fade-in 0.12s ease;
 }
