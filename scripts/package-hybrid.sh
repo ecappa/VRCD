@@ -110,7 +110,8 @@ if ! diff -u official-outside.txt new-outside.txt > outside.diff; then
   head -40 outside.diff >&2
   exit 1
 fi
-"${ASAR[@]}" list --is-pack new-app.asar | sed -n -E 's/^(pack|unpack) *: \/(.*)$/\1 \2/p' | grep -vE '^[a-z]+ out/renderer(/|$)' | LC_ALL=C sort > new-pack.txt
+"${ASAR[@]}" list --is-pack new-app.asar | sed -n -E 's/^(pack|unpack) *: \/(.*)$/\1 \2/p' > new-pack-all.txt
+grep -vE '^[a-z]+ out/renderer(/|$)' new-pack-all.txt | LC_ALL=C sort > new-pack.txt
 # Les entrées de dossier peuvent être marquées pack (asar officiel) ou unpack (asar repacké) :
 # la comparaison porte sur les fichiers hors out/renderer, dont le statut pack/unpack doit être identique.
 ( awk '{print $2}' official-outside.txt; awk '{print $2}' new-outside.txt ) | LC_ALL=C sort -u > outside-files.txt
@@ -127,7 +128,7 @@ if [[ "$OFFICIAL_UNPACK" != "$NEW_UNPACK" ]]; then
   echo "Intégrité rompue : liste des fichiers dépaquetés différente" >&2
   exit 1
 fi
-if awk '$1=="unpack"{print $2}' new-pack.txt | grep -q '^out/renderer'; then
+if awk '$1=="unpack"{print $2}' new-pack-all.txt | grep -q '^out/renderer'; then
   echo "Intégrité rompue : un fichier du renderer est dépaqueté" >&2
   exit 1
 fi
@@ -196,6 +197,11 @@ NEW="$DEST/$NAME.new"
 chmod 0755 "$NEW"
 if [ ! -f "$DEST/VRCyberDeck.ini" ]; then
   printf '; SideDeck portable config (donnees isolees de VR CyberDeck).\n[paths]\ndata=%s/data\n' "$DEST" > "$DEST/VRCyberDeck.ini"
+fi
+ACTUAL_NEW="$(sha256sum "$NEW" | awk '{print $1}')"
+if [ "$ACTUAL_NEW" != "$EXPECT" ]; then
+  echo "sha256 de la copie .new ($ACTUAL_NEW) différent de l'attendu ($EXPECT)" >&2
+  exit 1
 fi
 mv -f "$NEW" "$DEST/$NAME"
 ACTUAL="$(sha256sum "$DEST/$NAME" | awk '{print $1}')"
