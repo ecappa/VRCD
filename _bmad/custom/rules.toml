@@ -1,0 +1,35 @@
+# Directives d'Éric injectées dans tous les skills BMad — côté Éric, 2026-12-26
+
+[[rules]]
+id = "sidedeck-directives"
+match = "bmad-*"
+
+[rules.agent]
+persistent_facts = [
+  "Projet : SideDeck, fork de VR CyberDeck v2.2.0 (GPL-3.0) — refonte du front renderer seulement, cœur main/preload/window.api conservé intact.",
+  "Directives complètes : docs/DIRECTIVES-PILOTE.md. Spécifications : docs/20261226-specs-refonte-front-vrcd-antigravity.md.",
+  "Réponds en français ; preuve avant affirmation (fichier:ligne, commande, sortie lue, capture) ; dis les échecs et les sauts.",
+  "Design entièrement paramétrable : tokens CSS --sd-* + module TS unique, thème clair/sombre/auto, accent, densité, rayon, mouvement ; persistance sans toucher main.",
+  "Performance obligatoire : virtualisation tableau et cartes, jaquettes lazy+cache, recherche indexée < 50 ms sans debounce 400 ms, pas de re-render global de la file, démarrage < 1,5 s, zéro animation au repos.",
+  "Effets sobres et sympas uniquement : micro-interactions, transitions courtes, skeletons, toasts, focus visible ; interdits : néons, glows, scanlines, glitch, faux terminal.",
+  "Garde toutes les capacités existantes (catalogue, file, appareil/ADB, sideloader, uploads, sauvegardes, réglages, miroirs, trailers).",
+  "Packaging hybride : out/renderer injecté dans l'AppImage officielle v2.2.0 (script scripts/package-hybrid.sh) ; déployer sur winpitoune seulement quand stable, sans toucher VR CyberDeck en cours ni ses données.",
+  "Aucune dépense, aucun envoi, aucune suppression de données, aucun secret affiché ; commits verts ; tiens ETAT.md à jour ; réponds en français."
+]
+
+[[rules]]
+id = "sidedeck-directives-workflow"
+match = "bmad-*"
+
+[rules.workflow]
+persistent_facts = [
+  "Projet : SideDeck, fork de VR CyberDeck v2.2.0 (GPL-3.0) — refonte du front renderer seulement, cœur main/preload/window.api conservé intact.",
+  "Directives complètes : docs/DIRECTIVES-PILOTE.md. Spécifications : docs/20261226-specs-refonte-front-vrcd-antigravity.md.",
+  "Réponds en français ; preuve avant affirmation (fichier:ligne, commande, sortie lue, capture) ; dis les échecs et les sauts.",
+  "Design entièrement paramétrable : tokens CSS --sd-* + module TS unique, thème clair/sombre/auto, accent, densité, rayon, mouvement ; persistance sans toucher main.",
+  "Performance obligatoire : virtualisation tableau et cartes, jaquettes lazy+cache, recherche indexée < 50 ms sans debounce 400 ms, pas de re-render global de la file, démarrage < 1,5 s, zéro animation au repos.",
+  "Effets sobres et sympas uniquement : micro-interactions, transitions courtes, skeletons, toasts, focus visible ; interdits : néons, glows, scanlines, glitch, faux terminal.",
+  "Garde toutes les capacités existantes (catalogue, file, appareil/ADB, sideloader, uploads, sauvegardes, réglages, miroirs, trailers).",
+  "Packaging hybride : out/renderer injecté dans l'AppImage officielle v2.2.0 (script scripts/package-hybrid.sh) ; déployer sur winpitoune seulement quand stable, sans toucher VR CyberDeck en cours ni ses données.",
+  "Aucune dépense, aucun envoi, aucune suppression de données, aucun secret affiché ; commits verts ; tiens ETAT.md à jour ; réponds en français."
+]
