@@ -1,3 +1,4 @@
+import GameCover from './GameCover'
 import { motionDuration, transitionView } from '../design/motion'
 import { ImageOff } from 'lucide-react'
 import { notify } from '../design/notify'
@@ -939,7 +940,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
           const fallback = placeholderImage
           return (
             <div className="game-thumbnail-cell">
-              <img
+              <GameCover
                 src={imagePath ? `file://${imagePath}` : fallback}
                 alt=""
                 loading="lazy"
@@ -1214,7 +1215,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   const cardHeight = Math.max(
     156,
     (((cardWidth - (cardCount - 1) * 12) / cardCount) * 9) / 16 +
-      ((density === 'compact' ? 100 : 118) * scale) / 100
+      ((density === 'compact' ? 132 : 150) * scale) / 100
   )
   const rowHeight = Math.round(
     (((density === 'compact' ? 44 : 56) + prefs.rowDensity * 0.25) * scale) / 100
@@ -3548,7 +3549,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                 >
                                   <div className="game-card-thumbnail-wrap">
                                     {game.thumbnailPath ? (
-                                      <img
+                                      <GameCover
                                         src={`file://${game.thumbnailPath}`}
                                         alt=""
                                         loading="lazy"
@@ -3562,6 +3563,8 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                         <ImageOff />
                                       </div>
                                     )}
+                                  </div>
+                                  <div className="sd-card-actions">
                                     <Button
                                       className={mergeClasses(
                                         'game-card-star',

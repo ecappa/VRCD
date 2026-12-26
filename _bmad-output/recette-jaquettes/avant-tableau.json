@@ -1,0 +1,21 @@
+{
+  "box": [
+    50,
+    28.125
+  ],
+  "clippedBy": [
+    "DIV"
+  ],
+  "drawn": [
+    50,
+    28.6096256684492
+  ],
+  "fit": "cover",
+  "full": false,
+  "natural": [
+    374,
+    214
+  ],
+  "radius": "8px",
+  "transforms": "none"
+}

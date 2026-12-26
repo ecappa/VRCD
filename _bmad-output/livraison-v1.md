@@ -63,3 +63,9 @@ La hauteur de la fenêtre s’applique uniquement au provider racine. Le portail
 Cascade bornée des éléments visibles, déplacements au tri, fondu de bascule et de thème, entrée et sortie de fiche, survol des cartes et retours animés. La durée est à 0 ms en mouvement système réduit. Sur minis avec 3 085 entrées simulées, le p95 est de 33,5 ms en recherche et 17,7 ms pour le tri. La bascule Cartes prend 66,6 ms contre 49,7 ms précédemment.
 
 Typecheck, lint (23 avertissements, 0 erreur), 108 tests Vitest et le build renderer passent. La V2 précédemment déployée reste sur winpitoune. Cette passe n’a pas reconstruit ni redéployé l’AppImage. La validation native de cette révision et la relecture indépendante restent à faire.
+
+## Retour V3 — jaquettes entières
+
+Les jaquettes utilisent `contain` dans le tableau, les cartes, l’inspecteur, les téléchargements et la lightbox. Les commandes de la carte sont sous l’image et le survol conserve le mouvement de la carte sans agrandir la jaquette. Échap ferme la lightbox et rend le focus à sa miniature.
+
+Les [28 captures et 35 mesures positives](recette-jaquettes/index.html) ont été produites dans Chromium sur minis avec jaquettes synthétiques. Les relevés couvrent 360, 390, 768, 1280 et 1440 px en clair et sombre. Typecheck, lint (0 erreur, 27 avertissements), 108 tests Vitest et le build renderer passent. Cette révision n’a pas été empaquetée ni validée sur winpitoune. La V2.1 installée reste en place.

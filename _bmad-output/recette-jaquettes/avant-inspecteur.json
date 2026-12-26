@@ -1,0 +1,21 @@
+{
+  "box": [
+    140,
+    140
+  ],
+  "clippedBy": [
+    "sd-inspector"
+  ],
+  "drawn": [
+    241.17757009345792,
+    138
+  ],
+  "fit": "cover",
+  "full": false,
+  "natural": [
+    374,
+    214
+  ],
+  "radius": "8px",
+  "transforms": "none"
+}

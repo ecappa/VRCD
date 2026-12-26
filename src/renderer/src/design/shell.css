@@ -356,17 +356,14 @@ a {
   background: var(--sd-accent-soft);
 }
 .sd-fluent .games-table .game-thumbnail-cell {
-  width: 3.75rem;
-  max-height: 100%;
+  width: min(3.75rem, 100%);
+  height: auto;
+  padding: var(--sd-1);
 }
 .sd-fluent .games-table .game-thumbnail-img {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
-  border-radius: var(--sd-radius);
-  background: var(--sd-elevated);
-  object-fit: cover;
-  filter: none;
 }
 .sd-fluent .game-name-main {
   color: var(--sd-text);
@@ -418,13 +415,13 @@ a {
 .sd-fluent .game-card-thumbnail-wrap {
   aspect-ratio: 16 / 9;
   height: auto;
+  padding: var(--sd-2);
   background: var(--sd-elevated);
 }
 .sd-fluent .game-card-thumbnail-wrap img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 .sd-fluent .game-card-body {
   padding: var(--sd-2) var(--sd-3);
@@ -851,13 +848,20 @@ a {
     translate: 0 var(--sd-1);
   }
 }
-.sd-fluent .game-card-thumbnail-wrap img {
-  transition: transform var(--sd-duration) var(--sd-ease);
+.sd-fluent .sd-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: var(--sd-3);
+  min-height: 2rem;
+  gap: var(--sd-2);
 }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-sd-motion='reduced']) .sd-fluent .game-card:hover img {
-    transform: scale(1.025);
-  }
+.sd-card-actions :is(.game-card-badge, .game-card-star) {
+  position: static;
+}
+.sd-card-actions .game-card-star {
+  order: 1;
+  margin-inline-start: auto;
 }
 
 .sd-fluent .fui-ProgressBar__bar {

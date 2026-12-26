@@ -25,3 +25,9 @@
 - Tri animé, bascule et thème en fondu, fiche glissée, animations courtes neutralisées en mouvement réduit. Recherche à 33,5 ms p95, tri à 17,7 ms p95, bascule Cartes à 66,6 ms sur IPC simulé.
 - Rapport et preuves dans `_bmad-output/recette-v2/`. Typecheck, lint, 108 tests et build renderer verts. Déploiement V2 existant conservé.
 - **Passe feedback V2 (26 déc. 11:59-12:02)** : commit `f86fbcc` (rapport `_bmad-output/recette-v2/README.md`, 23 captures, 108 tests) : portails Fluent libérés (`#root > .sd-fluent { height:100dvh }` + fond transparent sur `[data-portal-node]`), padding 8 px du conteneur de cartes, animations (cascade, tri, inspecteur, thème, squelettes). AppImage reconstruite et redéployée à 12:01 (sha256 `66f7320602a9fee1…`), relancée sur winpitoune : `Loaded 3085 games`, popover « Card View Options » désormais transparent au-dessus des cartes (mesuré 1200×0, fond rgba(0,0,0,0)), captures `_bmad-output/recette-design/sidedeck-v3-options.png` et `sidedeck-v3-catalogue.png`. VRCD PID 4244 intact.
+
+## Retour V3 — jaquettes entières
+
+- Composant commun à cinq rendus. Le survol et les commandes Carte ne recouvrent plus l’image. Fermeture de lightbox et retour du focus vérifiés.
+- `_bmad-output/recette-jaquettes/` contient 28 captures et 35 mesures positives dans Chromium sur minis. Typecheck, lint, 108 tests et build renderer passent.
+- La V2.1 déployée reste en place. La nouvelle révision renderer n’a pas été empaquetée ni validée sur winpitoune.

@@ -252,8 +252,6 @@
 .game-thumbnail-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 4px;
   display: block; /* Remove extra space below image */
 }
 
@@ -469,7 +467,6 @@
 .game-card-thumbnail-wrap img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
   display: block;
 }
 

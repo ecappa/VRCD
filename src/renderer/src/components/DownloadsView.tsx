@@ -1,3 +1,4 @@
+import GameCover from './GameCover'
 import { notify } from '../design/notify'
 import React, { useState } from 'react'
 import { useDownload } from '../hooks/useDownload'
@@ -10,7 +11,6 @@ import {
   Text,
   Button,
   ProgressBar,
-  Image,
   Badge
 } from '@fluentui/react-components'
 import {
@@ -60,8 +60,7 @@ const useStyles = makeStyles({
   },
   thumbnail: {
     width: '60px',
-    height: '60px',
-    objectFit: 'cover'
+    height: '60px'
   },
   gameInfo: {
     display: 'flex',
@@ -354,12 +353,10 @@ const DownloadsView: React.FC<DownloadsViewProps> = ({ onClose }) => {
               }
             >
               {/* Thumbnail */}
-              <Image
+              <GameCover
                 src={item.thumbnailPath ? `file://${item.thumbnailPath}` : placeholderImage}
                 alt={`${item.gameName} thumbnail`}
                 className={styles.thumbnail}
-                shape="rounded"
-                fit="cover"
               />
               {/* Game Info */}
               <div

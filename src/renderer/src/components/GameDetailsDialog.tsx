@@ -592,7 +592,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '140px 1fr',
+            gridTemplateColumns: 'minmax(0, 140px) minmax(0, 1fr)',
             gap: 16,
             alignItems: 'start'
           }}

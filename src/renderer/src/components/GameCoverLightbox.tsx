@@ -1,3 +1,4 @@
+import GameCover from './GameCover'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Spinner } from '@fluentui/react-components'
@@ -8,15 +9,6 @@ interface GameCoverLightboxProps {
   isPlaceholder: boolean
   loading: boolean
   labels: { open: string; close: string }
-}
-
-const coverStyle: React.CSSProperties = {
-  width: 140,
-  height: 140,
-  objectFit: 'cover',
-  borderRadius: 8,
-  border: '1px solid rgba(var(--vrcd-neon-raw),0.3)',
-  display: 'block'
 }
 
 const GameCoverLightbox: React.FC<GameCoverLightboxProps> = ({
@@ -37,13 +29,15 @@ const GameCoverLightbox: React.FC<GameCoverLightboxProps> = ({
   useEffect(() => {
     if (!isOpen) return
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') close()
+      if (event.key !== 'Escape') return
+      event.stopPropagation()
+      close()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [isOpen])
 
-  const image = <img src={src} alt={alt} style={coverStyle} />
+  const image = <GameCover src={src} alt={alt} className="sd-inspector-cover" />
   const content = isPlaceholder ? (
     image
   ) : (
@@ -56,7 +50,8 @@ const GameCoverLightbox: React.FC<GameCoverLightboxProps> = ({
       style={{
         padding: 0,
         border: 0,
-        borderRadius: 8,
+        width: '100%',
+        height: '100%',
         background: 'transparent',
         cursor: 'zoom-in'
       }}
@@ -66,7 +61,7 @@ const GameCoverLightbox: React.FC<GameCoverLightboxProps> = ({
   )
 
   return (
-    <div style={{ position: 'relative', width: 140, height: 140 }}>
+    <div className="sd-inspector-cover-frame">
       {content}
       {loading && (
         <div
@@ -102,16 +97,14 @@ const GameCoverLightbox: React.FC<GameCoverLightboxProps> = ({
               cursor: 'zoom-out'
             }}
           >
-            <img
+            <GameCover
               src={src}
               alt={alt}
               style={{
                 width: 'min(70vw, 480px)',
                 height: 'min(70vh, 480px)',
                 maxWidth: '92vw',
-                maxHeight: '92vh',
-                objectFit: 'contain',
-                borderRadius: 8
+                maxHeight: '92vh'
               }}
             />
             <span

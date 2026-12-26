@@ -1,0 +1,22 @@
+{
+  "box": [
+    226.796875,
+    127.5625
+  ],
+  "clippedBy": [
+    "game-card-thumbnail-wrap",
+    "game-card"
+  ],
+  "drawn": [
+    227,
+    129.88770053475935
+  ],
+  "fit": "cover",
+  "full": false,
+  "natural": [
+    374,
+    214
+  ],
+  "radius": "0px",
+  "transforms": "none"
+}

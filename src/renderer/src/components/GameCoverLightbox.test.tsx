@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import GameCoverLightbox from './GameCoverLightbox'
 
 afterEach(cleanup)
@@ -17,10 +17,13 @@ describe('GameCoverLightbox', () => {
       />
     )
 
-    fireEvent.click(screen.getByRole('button', { name: 'Enlarge cover' }))
+    const trigger = screen.getByRole('button', { name: 'Enlarge cover' })
+    expect(within(trigger).getByRole('img').classList.contains('sd-game-cover')).toBe(true)
+    fireEvent.click(trigger)
     const dialog = screen.getByRole('dialog', { name: 'Puzzling Places' })
     expect(dialog).toBeTruthy()
     const enlargedImage = within(dialog).getByRole('img', { name: 'Puzzling Places' })
+    expect(enlargedImage.classList.contains('sd-game-cover')).toBe(true)
     expect(enlargedImage.style.width).toBe('min(70vw, 480px)')
 
     fireEvent.click(enlargedImage)
@@ -38,8 +41,15 @@ describe('GameCoverLightbox', () => {
       />
     )
     fireEvent.click(screen.getByRole('button', { name: 'Enlarge cover' }))
-    fireEvent.keyDown(document, { key: 'Escape' })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    const closeParent = vi.fn()
+    window.addEventListener('keydown', closeParent)
+    try {
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(closeParent).not.toHaveBeenCalled()
+    } finally {
+      window.removeEventListener('keydown', closeParent)
+    }
 
     rerender(
       <GameCoverLightbox
