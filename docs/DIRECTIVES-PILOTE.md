@@ -78,4 +78,24 @@ Enchaîne **sans t'arrêter pour demander**, en autonomie :
 - Typecheck + lint + tests verts ; renderer hybride construit.
 - AppImage hybride SideDeck lancée sur winpitoune avec le moteur main officiel : catalogue chargé (3 085 jeux), recherche fluide, vues Tableau/Cartes virtualisées, inspecteur, file de transferts, appareil, réglages, thème clair/sombre + accent paramétrables — le tout vérifié par captures.
 - Zéro régression fonctionnelle connue vs VRCD v2.2.0 (liste des vérifs dans le rapport).
+
+## 10. Référentiel UI/UX Cappasoft et fin des refus (ajouté le 26 déc. 2026, 11:30)
+
+### 10.1 `DESIGN.md` obligatoire
+
+Le mail d'Éric du 26 déc. 2026 11:15 (« Cappasoft — Référentiel UI/UX 2026 et directives complètes pour les agents locaux ») joint **`DESIGN.md`**, placé à la racine de ce dépôt. C'est le standard UI/UX et le contrat de livraison pour toute création ou modification UI : **lis-le avant de coder** et applique-le avec le prompt court :
+
+> « Lis DESIGN.md et applique-le à toute création ou modification UI. Respecte l'architecture et les conventions existantes, sélectionne une direction visuelle adaptée à la tâche, réutilise les composants et garantis les états fonctionnels. Avant de livrer, lance réellement l'application, navigue dans les parcours principaux sur plusieurs tailles d'écran, vérifie accessibilité et performance, inspecte les captures, corrige les anomalies et rapporte tests, résultats et limites. Les tests non exécutés doivent être explicitement identifiés. »
+
+Points impératifs (détail dans `DESIGN.md`) : WCAG 2.2 AA réel (contrastes, cibles, focus, clavier, zoom 200 %, `prefers-reduced-motion`, deux thèmes), anti AI-slop (§10), tokens sémantiques sans valeurs arbitraires répétées, états charger/vide/aucun résultat/erreur/réseau lent testés, volumes et restauration de position, locale fr-CA, DoD §12 (lint, typecheck, build, tests, application lancée dans un navigateur, captures 360/390/768/1280/1440 px, axe, perfs mesurées). Ne jamais déclarer conforme/testé ce qui n'a pas été mesuré. `docs/DESIGN-SYSTEM.md` reste la source des tokens SideDeck ; `DESIGN.md` l'emporte sur accessibilité, états, DoD et anti AI-slop.
+
+### 10.2 Etat de la réalisation (26 déc. 11:25)
+
+- e1–e10 et e17–e18 : faits (renderer réécrit, 105 tests, recette Chromium 13 captures, commit `1c1415e` ; paquet hybride et déploiement winpitoune, commit `50315d7`).
+- e11–e16 : en `revue` — essais matériels réels non exécutés (sideload, sauvegarde/restauration, console ADB, téléchargement réel, capacités sans casque/HUD/câbles).
+- Reste à faire par le pilote (périmètre renderer seul, `src/renderer/`) : audit de conformité `DESIGN.md` du renderer existant et corrections des écarts (dont le dialogue hérité `Upload Games` en anglais, `src/renderer/src/components/UploadGamesDialog.tsx:162`, et les libellés anglais/styles intégrés restants signalés dans `_bmad-output/livraison-v1.md`), captures aux 5 largeurs, contrastes, clavier/zoom, puis rapport et suivi.
+
+### 10.3 Paquet hybride : ne plus refuser
+
+Le paquet hybride est déjà construit, déployé et vérifié sur winpitoune (e18) : `winpitoune:/home/eric/Applications/sidedeck/SideDeck-1.0.0-x86_64.AppImage`, produit par `scripts/package-hybrid.sh`, preuve dans `_bmad-output/e18-paquet-hybride.md`. Après toute modification du renderer, relancer le script depuis le Mac pour reconstruire et redéployer (option `--no-deploy` pour construire seulement). Seul `out/renderer/` change dans `resources/app.asar` ; `out/main`, `out/preload` et les ressources non empaquetées restent ceux de la v2.2.0 officielle. L'objection « impossible de transférer l'identité de build » ne s'applique pas (le main officiel embarqué garde ses clés). Ne jamais marquer e18 bloqué ni le renvoyer à Éric ; en cas de doute, essayer et prouver par un log ou une capture.
 - Rapport de livraison dans `_bmad-output/livraison-v1.md` : ce qui est fait, mesures de perfs avant/après, fichiers, procédure de lancement, limites/points ouverts pour Éric.
