@@ -37,4 +37,5 @@
 
 - Diagnostic SideDeck bilingue, fermeture protégée, erreurs de rendu journalisées, options d’affichage accessibles et notes de version assainies.
 - Sur minis, `npm run typecheck`, `npm run lint` (0 erreur, 23 avertissements), `npm test` (111 tests) et build Vite renderer réussis. Recette Chromium sur build avec IPC simulé. [Rapport et captures](_bmad-output/reviews/20261226-fixes-revue-glm.md).
-- La V2.2 déployée à 12 h 15 correspond à `777b3a3`. Le durcissement et l’essai du paquet hybride restent ouverts. Aucun redéploiement pendant cette passe.
+- La V2.2 déployée à 12 h 15 correspond à `777b3a3`. Aucun redéploiement pendant cette passe.
+- **Paquet hybride durci (26 déc. 13:24-13:25)** : `scripts/package-hybrid.sh` fige `@electron/asar` (3.4.1), contrôle l’intégrité hors `out/renderer` (manifeste sha256, statut pack/unpack, `out/main/index.js` et `out/preload/index.js` identiques, 5 entrées dépaquetées inchangées, pas de `._*`), compare les sha256 distant/local, refuse de déployer si SideDeck tourne et déploie en `.new` puis `mv -f`. Essai `--no-deploy` réussi : AppImage `21a0cef0ec63bd94a37b1b8db93faa2262bf8b25b7aa295d639466583e2af583` dans `out/`. Non déployée : SideDeck V2.2 tourne sur winpitoune.
