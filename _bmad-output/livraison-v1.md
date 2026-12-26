@@ -47,3 +47,11 @@ Le code de `src/main/`, `src/preload/` et `src/shared/` correspond au checkout d
 ## Paquet hybride et déploiement (e18, réalisé par Éric/OpenCode)
 
 Voir [e18-paquet-hybride.md](e18-paquet-hybride.md) : `scripts/package-hybrid.sh` injecte `out/renderer/` dans l'AppImage officielle v2.2.0 (moteur intact, offset runtime 188392 conservé), l'AppImage `SideDeck-1.0.0-x86_64.AppImage` est déployée dans `winpitoune:/home/eric/Applications/sidedeck/` avec un data isolé, et le catalogue réel charge **3 085 jeux** (`_bmad-output/recette/winpitoune-catalogue-reel.png`). VR CyberDeck en cours n'a pas été touché.
+
+## Mise à jour Cappasoft et retour d’Éric
+
+Le [nouvel audit](audit-design-cappasoft.md) et la [recette](recette-design/index.html) couvrent le dialogue de téléversement bilingue, le tri commun tableau/cartes, le défilement en faible largeur, les cartes 16:9, les icônes Lucide et la recherche vidéo depuis la fiche. La panne d’affichage signalée sur winpitoune n’a pas été reproduite avec la fixture sur le build de référence. Le tri du nouveau build et la reprise après erreur ont été vérifiés indépendamment de ce constat.
+
+Sur minis, typecheck, lint (0 erreur, 27 avertissements), 108 tests Vitest et `./node_modules/.bin/vite build --config vite.renderer.config.ts` passent. La série finale mesure 34,7 ms au p95 en recherche et 30 cartes montées à 1440 px. Axe ne signale rien dans le dialogue isolé. Les sentinelles de focus Fluent restent signalées dans le catalogue. Le zoom CSS à 200 % a été vérifié. Le zoom natif, le lecteur d’écran, la relecture indépendante et la recette matérielle restent à valider.
+
+Le Quest 3 est visible en USB, avec VR CyberDeck encore actif (PID 4244). Les essais sur le casque partagé n’ont pas été exécutés. Le déploiement historique e18 reste en place. Le nouveau build renderer n’a pas été injecté ni redéployé.

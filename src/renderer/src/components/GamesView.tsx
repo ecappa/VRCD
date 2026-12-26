@@ -1,3 +1,4 @@
+import { ImageOff } from 'lucide-react'
 import { notify } from '../design/notify'
 import React, {
   useState,
@@ -56,26 +57,26 @@ import {
   Switch
 } from '@fluentui/react-components'
 import {
-  ArrowClockwiseRegular,
-  PlugDisconnectedRegular,
-  CheckmarkCircleRegular,
-  DesktopRegular,
-  BatteryChargeRegular,
-  FolderAddRegular,
-  DocumentRegular,
-  CopyRegular,
-  WindowConsoleRegular,
-  OptionsRegular,
-  GridRegular,
-  TableRegular,
-  SettingsRegular,
-  ArrowSyncRegular,
-  DismissRegular,
-  StarFilled,
-  StarRegular,
-  CloudRegular as CloudIcon,
-  ServerRegular as ServerIcon
-} from '@fluentui/react-icons'
+  RotateCw as ArrowClockwiseRegular,
+  Unplug as PlugDisconnectedRegular,
+  CircleCheck as CheckmarkCircleRegular,
+  Monitor as DesktopRegular,
+  BatteryCharging as BatteryChargeRegular,
+  FolderPlus as FolderAddRegular,
+  File as DocumentRegular,
+  Copy as CopyRegular,
+  SquareTerminal as WindowConsoleRegular,
+  SlidersHorizontal as OptionsRegular,
+  LayoutGrid as GridRegular,
+  Table2 as TableRegular,
+  Settings as SettingsRegular,
+  RefreshCw as ArrowSyncRegular,
+  X as DismissRegular,
+  Star as StarFilled,
+  Star as StarRegular,
+  Cloud as CloudIcon,
+  Server as ServerIcon
+} from 'lucide-react'
 import UninstallWarningDialog from './UninstallWarningDialog'
 import {
   getSkipUninstallWarning,
@@ -85,12 +86,23 @@ import {
 import { useGameDialog } from '@renderer/hooks/useGameDialog'
 import MirrorManagement from './MirrorManagement'
 
-import { useTablePreferences } from '@renderer/hooks/useTablePreferences'
+import { restoreCatalogSorting, useTablePreferences } from '@renderer/hooks/useTablePreferences'
 import { useSettings } from '../hooks/useSettings'
 import { useMirrors } from '../hooks/useMirrors'
 import { useStarredGames } from '../hooks/useStarredGames'
 
 // Column width constants
+const NARROW_COLUMN_ORDER = [
+  'name',
+  'starred',
+  'downloadStatus',
+  'thumbnailPath',
+  'version',
+  'downloads',
+  'size',
+  'lastUpdated'
+]
+
 const COLUMN_WIDTHS = {
   STARRED: 44,
   STATUS: 54,
@@ -613,9 +625,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   const handleSearchChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchInput(e.target.value)
   }, [])
-  const [sorting, setSorting] = useState<SortingState>(() =>
-    prefs.tableSortKey ? [{ id: prefs.tableSortKey, desc: prefs.tableSortDir === 'desc' }] : []
-  )
+  const [sorting, setSorting] = useState<SortingState>(() => restoreCatalogSorting(prefs))
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [activeFilter, setActiveFilter] = useState<FilterType>('all')
   const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -839,14 +849,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     return [
       {
         id: 'starred',
-        header: '',
+        header: () => <span className="sd-screen-reader">{t('Favoris', 'Favorites')}</span>,
         size: COLUMN_WIDTHS.STARRED,
         enableResizing: false,
         enableSorting: false,
         cell: ({ row }) => {
           const packageName = row.original.packageName ?? ''
           const starred = isStarred(packageName)
-          const label = starred ? 'Unstar game' : 'Star game'
+          const label = t(`Favori : ${row.original.name}`, `Favorite: ${row.original.name}`)
           return (
             <Button
               className={mergeClasses('game-row-star', starred && 'is-starred')}
@@ -854,6 +864,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
               size="small"
               icon={starred ? <StarFilled /> : <StarRegular />}
               aria-label={label}
+              aria-pressed={starred}
               title={label}
               disabled={!packageName}
               onClick={(event) => {
@@ -871,7 +882,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         id: 'downloadStatus',
-        header: '',
+        header: () => <span className="sd-screen-reader">{t('État', 'Status')}</span>,
         size: COLUMN_WIDTHS.STATUS,
         enableResizing: false,
         enableSorting: false,
@@ -891,21 +902,21 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   <DesktopRegular
                     fontSize={16}
                     color={tokens.colorNeutralForeground3}
-                    aria-label="Local copy"
+                    aria-label={t('Copie locale', 'Local copy')}
                   />
                 )}
                 {isInstalled && (
                   <CheckmarkCircleRegular
                     fontSize={16}
                     color={tokens.colorPaletteGreenForeground1}
-                    aria-label="Installed"
+                    aria-label={t('Installé', 'Installed')}
                   />
                 )}
                 {isUpdateAvailable && (
                   <ArrowClockwiseRegular
                     fontSize={16}
                     color={tokens.colorPaletteGreenForeground1}
-                    aria-label="Update Available"
+                    aria-label={t('Mise à jour disponible', 'Update available')}
                   />
                 )}
               </div>
@@ -915,7 +926,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       },
       {
         accessorKey: 'thumbnailPath',
-        header: ' ',
+        header: () => <span className="sd-screen-reader">{t('Jaquette', 'Cover')}</span>,
         size: COLUMN_WIDTHS.THUMBNAIL,
         enableResizing: false,
         cell: ({ getValue }) => {
@@ -1136,25 +1147,37 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       sorting,
       columnFilters,
       columnVisibility: { isInstalled: false, hasUpdate: false },
+      columnOrder: tableWidth > 0 && tableWidth < 540 ? NARROW_COLUMN_ORDER : [],
       columnSizing
     },
-    onSortingChange: (updater) => {
-      setSorting((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater
-        const first = next[0]
-        setPrefs({
-          tableSortKey: first?.id ?? '',
-          tableSortDir: first?.desc ? 'desc' : 'asc'
-        })
-        return next
-      })
-    },
+    onSortingChange: (updater) =>
+      setSorting(typeof updater === 'function' ? updater(sorting) : updater),
     onColumnFiltersChange: setColumnFilters,
     onColumnSizingChange: setColumnSizing,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel()
   })
+
+  const sortControl = useRef<HTMLSelectElement>(null)
+  const sortChoices = [
+    ['name', t('Titre', 'Title')],
+    ['version', t('Version', 'Version')],
+    ['downloads', t('Popularité', 'Popularity')],
+    ['size', t('Taille', 'Size')],
+    ['lastUpdated', t('Mise à jour', 'Updated')]
+  ] as const
+
+  const setSort = (id: string, desc: boolean): void => setSorting(id ? [{ id, desc }] : [])
+  useEffect(() => {
+    const first = sorting[0]
+    setPrefs({
+      tableSortKey: first?.id ?? '',
+      tableSortDir: first?.desc ? 'desc' : 'asc',
+      cardSortKey: first?.id ?? '',
+      cardSortDir: first?.desc ? 'desc' : 'asc'
+    })
+  }, [sorting, setPrefs])
 
   const { rows } = table.getRowModel()
   useEffect(() => {
@@ -1174,7 +1197,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     1,
     Math.min(cardColumns(prefs.cardSize), Math.floor(cardWidth / 200), 7)
   )
-  const cardHeight = Math.max(140, (((cardWidth - (cardCount - 1) * 12) / cardCount) * 9) / 16 + 82)
+  const cardHeight = Math.max(
+    156,
+    (((cardWidth - (cardCount - 1) * 12) / cardCount) * 9) / 16 +
+      ((density === 'compact' ? 100 : 118) * scale) / 100
+  )
   const rowHeight = Math.round(
     (((density === 'compact' ? 44 : 56) + prefs.rowDensity * 0.25) * scale) / 100
   )
@@ -1221,6 +1248,17 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         searchRef.current?.focus()
       }
       if (
+        event.key.toLowerCase() === 's' &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        !editing &&
+        !(target instanceof HTMLElement && target.closest('dialog, [role="dialog"]'))
+      ) {
+        event.preventDefault()
+        sortControl.current?.focus()
+      }
+      if (
         event.key === 'Escape' &&
         isDialogOpen &&
         !(target instanceof HTMLElement && target.closest('[role="dialog"], dialog'))
@@ -1243,7 +1281,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     const el = tableContainerRef.current
     if (el) el.scrollTop = 0
     if (cardScrollRef.current) cardScrollRef.current.scrollTop = 0
-  }, [activeFilter, globalFilter, prefs.viewMode])
+  }, [activeFilter, globalFilter, prefs.viewMode, sorting])
 
   // Safety net for the "search stops working while the app is busy" case: when a
   // background library refresh (e.g. an install finishing and repopulating the
@@ -3009,6 +3047,50 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 {'Ports'} ({counts.ports})
               </button>
             </div>
+            <div className="sd-catalog-sort">
+              <label htmlFor="sd-sort-by">
+                {t('Trier', 'Sort')} <kbd>S</kbd>
+              </label>
+              <select
+                id="sd-sort-by"
+                ref={sortControl}
+                value={sorting[0]?.id ?? ''}
+                onChange={(event) => setSort(event.target.value, Boolean(sorting[0]?.desc))}
+                onKeyDown={(event) => {
+                  const choice = sortChoices[Number(event.key) - 1]
+                  if (!choice || event.ctrlKey || event.metaKey || event.altKey) return
+                  event.preventDefault()
+                  setSort(choice[0], Boolean(sorting[0]?.desc))
+                }}
+                aria-describedby="sd-sort-help"
+              >
+                <option value="">{t('Ordre du catalogue', 'Catalog order')}</option>
+                {sortChoices.map(([key, label], index) => (
+                  <option value={key} key={key}>
+                    {index + 1}. {label}
+                  </option>
+                ))}
+              </select>
+              <span className="sd-screen-reader" id="sd-sort-help">
+                {t(
+                  'S ouvre le tri. Les touches 1 à 5 choisissent la colonne.',
+                  'S focuses sorting. Keys 1 to 5 choose a column.'
+                )}
+              </span>
+              <button
+                type="button"
+                className="sd-tools"
+                disabled={!sorting[0]}
+                onClick={() => setSort(sorting[0].id, !sorting[0].desc)}
+                aria-label={
+                  sorting[0]?.desc
+                    ? t('Ordre décroissant', 'Descending order')
+                    : t('Ordre croissant', 'Ascending order')
+                }
+              >
+                {sorting[0]?.desc ? '↓' : '↑'}
+              </button>
+            </div>
             <span className="game-count" role="status">
               {table.getFilteredRowModel().rows.length} {t('résultats', 'displayed')}
             </span>
@@ -3019,11 +3101,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
               onClick={() => {
                 const next = prefs.viewMode === 'table' ? 'cards' : 'table'
                 setPrefs({ viewMode: next })
-                if (next === 'cards' && prefs.cardSortKey) {
-                  setSorting([{ id: prefs.cardSortKey, desc: prefs.cardSortDir === 'desc' }])
-                } else if (next === 'table') {
-                  setSorting([])
-                }
               }}
               aria-label={
                 prefs.viewMode === 'table'
@@ -3086,57 +3163,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                           value={prefs.cardSize}
                           onChange={(_, d) => setPrefs({ cardSize: d.value })}
                         />
-                      </div>
-                      <div>
-                        <Text size={200}>Sort By</Text>
-                        <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
-                          <select
-                            value={prefs.cardSortKey}
-                            onChange={(e) => {
-                              const key = e.target.value
-                              setPrefs({ cardSortKey: key })
-                              setSorting(
-                                key ? [{ id: key, desc: prefs.cardSortDir === 'desc' }] : []
-                              )
-                            }}
-                            style={{
-                              flex: 1,
-                              background: 'var(--sd-surface)',
-                              color: 'var(--vrcd-neon)',
-                              border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
-                              borderRadius: 4,
-                              padding: '3px 6px',
-                              fontFamily: 'monospace',
-                              fontSize: 12,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <option value="name">Name</option>
-                            <option value="size">Size</option>
-                            <option value="downloads">Popularity</option>
-                            <option value="lastUpdated">Last Updated</option>
-                            <option value="version">Version</option>
-                          </select>
-                          <button
-                            onClick={() => {
-                              const dir = prefs.cardSortDir === 'asc' ? 'desc' : 'asc'
-                              setPrefs({ cardSortDir: dir })
-                              if (prefs.cardSortKey)
-                                setSorting([{ id: prefs.cardSortKey, desc: dir === 'desc' }])
-                            }}
-                            style={{
-                              background: 'transparent',
-                              border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
-                              borderRadius: 4,
-                              color: 'var(--vrcd-neon)',
-                              cursor: 'pointer',
-                              padding: '3px 8px',
-                              fontFamily: 'monospace'
-                            }}
-                          >
-                            {prefs.cardSortDir === 'asc' ? '▲ ASC' : '▼ DESC'}
-                          </button>
-                        </div>
                       </div>
                     </>
                   ) : (
@@ -3449,19 +3475,21 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                   }}
                                 >
                                   <div className="game-card-thumbnail-wrap">
-                                    <img
-                                      src={
-                                        game.thumbnailPath
-                                          ? `file://${game.thumbnailPath}`
-                                          : placeholderImage
-                                      }
-                                      alt=""
-                                      loading="lazy"
-                                      decoding="async"
-                                      fetchPriority="low"
-                                      width={320}
-                                      height={180}
-                                    />
+                                    {game.thumbnailPath ? (
+                                      <img
+                                        src={`file://${game.thumbnailPath}`}
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                        fetchPriority="low"
+                                        width={320}
+                                        height={180}
+                                      />
+                                    ) : (
+                                      <div className="sd-card-no-cover" aria-hidden>
+                                        <ImageOff />
+                                      </div>
+                                    )}
                                     <Button
                                       className={mergeClasses(
                                         'game-card-star',
@@ -3496,19 +3524,23 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                       <span
                                         className={`game-card-badge ${game.hasUpdate ? 'update' : 'installed'}`}
                                       >
-                                        {game.hasUpdate ? 'Update' : 'Installed'}
+                                        {game.hasUpdate
+                                          ? t('Mise à jour', 'Update')
+                                          : t('Installé', 'Installed')}
                                       </span>
                                     ) : (
                                       (() => {
                                         const badge = getGameBadge(game)
                                         if (badge === 'new')
                                           return (
-                                            <span className="game-card-badge new-game">NEW</span>
+                                            <span className="game-card-badge new-game">
+                                              {t('Nouveau', 'New')}
+                                            </span>
                                           )
                                         if (badge === 'updated')
                                           return (
                                             <span className="game-card-badge updated-game">
-                                              UPDATED
+                                              {t('Mis à jour', 'Updated')}
                                             </span>
                                           )
                                         return null
@@ -3517,9 +3549,25 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                   </div>
                                   <div className="game-card-body">
                                     <div className="game-card-title">{game.name}</div>
+                                    {game.packageName && (
+                                      <div className="sd-card-package" title={game.packageName}>
+                                        {game.packageName}
+                                      </div>
+                                    )}
                                     <div className="game-card-meta">
                                       v{game.version}
                                       {game.size ? ` · ${game.size}` : ''}
+                                      {game.downloads > 0 && (
+                                        <span>
+                                          {' '}
+                                          ·{' '}
+                                          <span aria-label={t('Téléchargements', 'Downloads')}>
+                                            {game.downloads.toLocaleString(
+                                              document.documentElement.lang
+                                            )}
+                                          </span>
+                                        </span>
+                                      )}
                                     </div>
                                     {ds && ds.status !== 'Completed' && (
                                       <div className="game-card-status-text">
@@ -3555,6 +3603,8 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                       return (
                         <table
                           className="games-table"
+                          aria-label={t('Catalogue de jeux', 'Game catalog')}
+                          aria-rowcount={rows.length + 1}
                           style={{ width: '100%', minWidth: totalSize, display: 'block' }}
                         >
                           <thead
@@ -3565,6 +3615,14 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                 {headerGroup.headers.map((header) => (
                                   <th
                                     key={header.id}
+                                    scope="col"
+                                    aria-sort={
+                                      header.column.getIsSorted() === 'asc'
+                                        ? 'ascending'
+                                        : header.column.getIsSorted() === 'desc'
+                                          ? 'descending'
+                                          : undefined
+                                    }
                                     colSpan={header.colSpan}
                                     style={{
                                       flex: `${header.getSize()} 0 0`,
@@ -3574,56 +3632,31 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                       alignItems: 'center'
                                     }}
                                   >
-                                    {header.isPlaceholder ? null : (
-                                      <div
-                                        {...{
-                                          className: header.column.getCanSort()
-                                            ? 'cursor-pointer select-none'
-                                            : '',
-                                          onClick: header.column.getToggleSortingHandler()
-                                        }}
-                                        style={{ flex: 1, minWidth: 0 }}
-                                      >
-                                        {flexRender(
+                                    {!header.isPlaceholder &&
+                                      (header.column.getCanSort() ? (
+                                        <button
+                                          type="button"
+                                          className="sd-sort-button"
+                                          onClick={header.column.getToggleSortingHandler()}
+                                        >
+                                          {flexRender(
+                                            header.column.columnDef.header,
+                                            header.getContext()
+                                          )}
+                                          <span aria-hidden="true">
+                                            {header.column.getIsSorted() === 'asc'
+                                              ? ' ↑'
+                                              : header.column.getIsSorted() === 'desc'
+                                                ? ' ↓'
+                                                : ' ↕'}
+                                          </span>
+                                        </button>
+                                      ) : (
+                                        flexRender(
                                           header.column.columnDef.header,
                                           header.getContext()
-                                        )}
-                                        {header.column.getIsSorted() === 'asc' && (
-                                          <span
-                                            style={{
-                                              color: 'var(--vrcd-neon)',
-                                              marginLeft: '4px',
-                                              fontSize: '10px'
-                                            }}
-                                          >
-                                            ▲
-                                          </span>
-                                        )}
-                                        {header.column.getIsSorted() === 'desc' && (
-                                          <span
-                                            style={{
-                                              color: 'var(--vrcd-purple)',
-                                              marginLeft: '4px',
-                                              fontSize: '10px'
-                                            }}
-                                          >
-                                            ▼
-                                          </span>
-                                        )}
-                                        {!header.column.getIsSorted() &&
-                                          header.column.getCanSort() && (
-                                            <span
-                                              style={{
-                                                color: 'rgba(var(--vrcd-neon-raw),0.2)',
-                                                marginLeft: '4px',
-                                                fontSize: '10px'
-                                              }}
-                                            >
-                                              ⇅
-                                            </span>
-                                          )}
-                                      </div>
-                                    )}
+                                        )
+                                      ))}
                                     {header.column.getCanResize() && (
                                       <div
                                         onMouseDown={header.getResizeHandler()}
@@ -3656,6 +3689,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                               return (
                                 <tr
                                   key={row.id}
+                                  aria-rowindex={virtualRow.index + 2}
                                   className={rowClasses}
                                   style={{
                                     display: 'flex',

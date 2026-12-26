@@ -7,7 +7,11 @@ import {
   Text,
   Spinner
 } from '@fluentui/react-components'
-import { CheckmarkCircleRegular, DismissCircleRegular, ClockRegular } from '@fluentui/react-icons'
+import {
+  CircleCheck as CheckmarkCircleRegular,
+  CircleX as DismissCircleRegular,
+  Clock as ClockRegular
+} from 'lucide-react'
 import { BackupVerification, BackupReportResult } from '@shared/types'
 
 const NEON = 'var(--vrcd-neon)'

@@ -1,3 +1,4 @@
+import { useLabels } from '../design/theme'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { GameInfo, isSignatureMismatchError } from '@shared/types'
 import {
@@ -9,22 +10,22 @@ import {
   Text
 } from '@fluentui/react-components'
 import {
-  ArrowClockwiseRegular,
-  DismissRegular,
-  DocumentDataRegular,
-  CalendarClockRegular,
-  ArrowDownloadRegular as DownloadIcon,
-  TagRegular,
-  DeleteRegular,
-  ArrowSyncRegular,
-  ArrowUpRegular,
-  InfoRegular,
-  CheckmarkCircleRegular,
-  StarFilled,
-  StarRegular,
-  BroomRegular as UninstallIcon,
-  ArrowExportUpRegular as PullIcon
-} from '@fluentui/react-icons'
+  RotateCw as ArrowClockwiseRegular,
+  X as DismissRegular,
+  FileJson as DocumentDataRegular,
+  CalendarClock as CalendarClockRegular,
+  Download as DownloadIcon,
+  Tag as TagRegular,
+  Trash2 as DeleteRegular,
+  RefreshCw as ArrowSyncRegular,
+  ArrowUp as ArrowUpRegular,
+  Info as InfoRegular,
+  CircleCheck as CheckmarkCircleRegular,
+  Star as StarFilled,
+  Star as StarRegular,
+  Eraser as UninstallIcon,
+  ExternalLink as PullIcon
+} from 'lucide-react'
 import placeholderImage from '../assets/images/game-placeholder.png'
 import { useGames } from '@renderer/hooks/useGames'
 import { useAdb } from '@renderer/hooks/useAdb'
@@ -113,6 +114,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
   isStarred,
   onToggleStarred
 }) => {
+  const t = useLabels()
   const { getTrailerUrl, getDescription, descriptionSnapshot } = useGames()
   const { selectedDevice } = useAdb()
   const [currentGameNote, setCurrentGameNote] = useState<string | null>(null)
@@ -817,7 +819,7 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
             }}
           >
             <span style={{ fontSize: 10 }}>{trailerOpen ? '▼' : '▶'}</span>
-            <span>TRAILER</span>
+            <span>{inline ? t('Bande-annonce', 'Trailer') : 'TRAILER'}</span>
             {loadingVideo && <Spinner size="tiny" style={{ marginLeft: 4 }} />}
             {(trailerHidden || (!trailerUrl && !loadingVideo)) && (
               <span
@@ -827,10 +829,23 @@ const GameDetailsDialog: React.FC<GameDetailsDialogProps> = ({
                   color: 'rgba(var(--vrcd-neon-raw),0.35)'
                 }}
               >
-                {trailerHidden ? 'hidden' : 'no trailer found'}
+                {trailerHidden
+                  ? t('Masquée', 'Hidden')
+                  : t('Aucune vidéo trouvée', 'No trailer found')}
               </span>
             )}
           </button>
+
+          {!loadingVideo && (trailerHidden || !trailerUrl) && (
+            <a
+              className="sd-video-search"
+              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${game.name} VR trailer`)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t('Chercher une vidéo sur le Web', 'Search the web for a video')}
+            </a>
+          )}
 
           {trailerOpen && !trailerHidden && trailerUrl && (
             <div

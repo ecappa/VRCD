@@ -14,21 +14,21 @@ import {
   Badge
 } from '@fluentui/react-components'
 import {
-  DeleteRegular,
-  DismissRegular as CloseIcon,
-  ArrowCounterclockwiseRegular as RetryIcon,
-  ArrowUpRegular as BumpIcon,
-  ArrowDownloadRegular as DownloadInstallIcon,
-  BroomRegular as UninstallIcon,
-  PauseRegular as PauseIcon,
-  PlayRegular as ResumeIcon,
-  FolderRegular,
-  DeleteDismissRegular,
-  DismissCircleRegular as ClearIcon,
-  ChevronUpRegular,
-  ChevronDownRegular,
-  WarningRegular
-} from '@fluentui/react-icons'
+  Trash2 as DeleteRegular,
+  X as CloseIcon,
+  RotateCcw as RetryIcon,
+  ArrowUp as BumpIcon,
+  Download as DownloadInstallIcon,
+  Eraser as UninstallIcon,
+  Pause as PauseIcon,
+  Play as ResumeIcon,
+  Folder as FolderRegular,
+  Trash as DeleteDismissRegular,
+  CircleX as ClearIcon,
+  ChevronUp as ChevronUpRegular,
+  ChevronDown as ChevronDownRegular,
+  TriangleAlert as WarningRegular
+} from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import placeholderImage from '../assets/images/game-placeholder.png'
 import { useGames } from '@renderer/hooks/useGames'

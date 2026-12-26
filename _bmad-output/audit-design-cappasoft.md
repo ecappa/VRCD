@@ -1,0 +1,29 @@
+# Audit UI SideDeck selon DESIGN.md v1.0
+
+26 décembre 2026. Base auditée `4e5af63`. Direction Precision, avec tableau de travail, listes simples et dialogue Fluent UI. Renderer React, Fluent UI et TanStack existants.
+
+| Clause | Écart observé à la base | Correction et état |
+|---|---|---|
+| §4, §10 · Tokens et sobriété | `UploadGamesDialog.tsx` appliquait ses couleurs, tailles et bordures en ligne. Des ombres et libellés hérités subsistent dans `DeviceList.tsx` et `Settings.tsx`. | Le dialogue réutilise les tokens et composants Fluent. Liste de lignes, titres lisibles, détails du paquet qui peuvent revenir à la ligne. Les écrans hérités signalés restent à reprendre. |
+| §7 · Sélection et retours | Dialogue anglais, sélection générale initiale, fermeture temporisée même après un échec. Le tri du dialogue modifiait la liste partagée. | Sélection explicite, contrôle général nommé, retour par opération et reprise des éléments restants. Les éléments traités sortent de la liste. Le navigateur a reproduit un échec de mise en file suivi d’une reprise réussie. |
+| §8 · Noms, clavier et état | Tri de tableau lié au clic d’un `div`. Trois en-têtes vides et un écart entre nom et libellé d’À propos signalés au premier scan. | Vrais boutons, `aria-sort`, nom et indices de la table virtualisée, en-têtes nommés et icône Fluent pour À propos. Contrôles d’upload nommés et cibles de 44 px sur mobile pour les labels et boutons du dialogue. |
+| §5, §6 · Volumes et reflow | À 360 px, les colonnes annexes occupaient la largeur visible avant le titre. Retour après changement de destination et états réseau encore incomplets. | Le titre devient la première colonne lorsque le conteneur est étroit. Les autres colonnes restent accessibles par défilement horizontal dans le tableau. Recherche, aucun résultat, réinitialisation, tri et virtualisation exercés sur 3 085 entrées simulées. Le changement de destination remonte encore le catalogue. |
+| §8 · Mouvement et zoom | Certains contrôles hérités avaient leurs propres durées. | Le réglage réduit s’applique à la cascade des contrôles renderer. Durée de transition calculée à 0 s sous préférence réduite dans Chromium. Test de grossissement CSS à 200 %, distinct du zoom natif. |
+| §7 · Langue et locale | Le dialogue était en anglais sous thème FR et la langue de document ne précisait pas le Canada. | Dialogue bilingue et langue de document fr-CA/en-CA. Plusieurs vues métier conservent du texte anglais. |
+
+## Périmètre des contrôles
+
+- Chromium sur minis, Vite production et données synthétiques. Tableau à 360, 390, 768, 1280 et 1440 px en clair et sombre. Dialogue à 390 px sombre et 1440 px clair. [Parcours et captures](recette-design/index.html).
+- Navigation clavier observée pour Ctrl+K, Entrée sur le tri, tabulation dans le dialogue et fermeture avec Échap. Zoom CSS à 200 %, largeur de page égale à celle du viewport de 768 px. Le zoom natif, le reflow avec toutes les combinaisons et le lecteur d’écran restent à vérifier.
+- Axe signale les sentinelles `data-tabster-dummy` de Fluent dans le catalogue sur les deux thèmes. Le dialogue isolé retourne une liste vide dans les deux thèmes. Le scan ne démontre pas la conformité WCAG 2.2 AA. [Axe catalogue clair](recette-design/axe-catalogue-light.json) · [Axe dialogue sombre](recette-design/axe-upload-dark.json).
+- Paires thème clair/sombre mesurées dans Chromium. Texte/surface 15,96:1 et 14,69:1. Texte secondaire/surface 6,92:1 et 8,99:1. Anneau de focus/surface 11,31:1 et 8,26:1. Texte sur action primaire 6,21:1 dans les deux thèmes. La palette personnalisée et les états de tous les composants hérités restent à vérifier.
+- Les scénarios de permissions, panne du serveur, réseau lent, données obsolètes et restauration de position n’ont pas été exécutés. Pas de mesure mémoire ni de mesure sur Electron avec le moteur réel.
+- `ssh winpitoune 'lsusb -d 2833:; ps -p 4244 -o pid=,comm='` affiche un Quest 3 USB `2833:5013` et le processus VR CyberDeck PID 4244. Aucun appel ADB, sideload, lecture de sauvegarde, restauration ou transfert réel n’a été exécuté sur le casque partagé.
+
+## Retour d’Éric après V1
+
+- Catalogue et fiche. Les cartes réservent une jaquette 16:9, affichent titre, paquet, version, taille, compteur et état. Toutes les imports d’icônes applicatives du renderer utilisent Lucide (paquet npm ISC). La fiche conserve ses actions et ses sections héritées. Quand une vidéo manque ou est masquée, elle propose une recherche externe YouTube basée sur le titre. La recette a vérifié le lien encodé, sans ouvrir le service.
+- Tri. Le build local de la base `4e5af63` a gardé 15 lignes après deux clics sur l’en-tête avec IPC simulé. L’effacement signalé sur winpitoune n’a donc pas été reproduit ici. Le tri de cette passe retire la mise à jour de préférences de l’intérieur de la fonction de mise à jour React, ramène la liste en haut et utilise les mêmes commandes en tableau et en cartes. Entrée sur l’en-tête, puis S et 4 dans la vue cartes, produisent les résultats attendus. Vitest vérifie la restauration des tris existants, le rejet des colonnes obsolètes et la reprise après erreur de rendu.
+- Mouvement. Une transition d’entrée a été ajoutée à la fiche et une transition de survol aux cartes, avec neutralisation en mouvement réduit. Les animations en cascade, de tri et de sortie restent absentes.
+- Série finale Chromium à 1440 × 900. 15 lignes, 30 cartes, 804 éléments DOM, p95 de 34,7 ms sur douze recherches, bascule Cartes en 49,7 ms. Marqueur catalogue à 236 ms. Aucune animation infinie observée. Les temps sont ceux du navigateur et de la fixture.
+- `npm run typecheck`, `npm run lint`, `npm test` et `./node_modules/.bin/vite build --config vite.renderer.config.ts` ont réussi sur minis. Vitest compte 108 tests sur 20 fichiers. ESLint signale 27 avertissements et zéro erreur. Vite signale un chunk initial supérieur à 500 kB.

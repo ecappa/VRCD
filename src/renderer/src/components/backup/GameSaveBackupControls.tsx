@@ -1,6 +1,10 @@
 import React, { useMemo, useState } from 'react'
 import { Button, Text, Spinner } from '@fluentui/react-components'
-import { SaveRegular, ArrowUploadRegular, HistoryRegular } from '@fluentui/react-icons'
+import {
+  Save as SaveRegular,
+  Upload as ArrowUploadRegular,
+  History as HistoryRegular
+} from 'lucide-react'
 import { useAdb } from '@renderer/hooks/useAdb'
 import { getBackupBetaAgreed } from '@renderer/hooks/useExtrasSettings'
 import { BackupVerification } from '@shared/types'

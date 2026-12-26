@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Button, Spinner, Text } from '@fluentui/react-components'
-import { PlayRegular } from '@fluentui/react-icons'
+import { Play as PlayRegular } from 'lucide-react'
 
 const URL_RE = /(https?:\/\/[^\s)\]>]+)/g
 

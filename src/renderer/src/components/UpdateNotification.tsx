@@ -20,11 +20,11 @@ import {
 } from '@fluentui/react-components'
 import { UpdateInfo, UpdateProgressInfo } from '@shared/types'
 import {
-  ArrowDownloadRegular,
-  CheckmarkCircleRegular,
-  CodeRegular,
-  DocumentTextRegular
-} from '@fluentui/react-icons'
+  Download as ArrowDownloadRegular,
+  CircleCheck as CheckmarkCircleRegular,
+  Code as CodeRegular,
+  FileText as DocumentTextRegular
+} from 'lucide-react'
 import { isAutoUpdateDisabled } from '../hooks/useExtrasSettings'
 
 const useStyles = makeStyles({

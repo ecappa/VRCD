@@ -1,303 +1,246 @@
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Dialog,
-  DialogSurface,
-  DialogBody,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-  DialogTrigger,
   Button,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHeaderCell,
-  TableRow,
-  TableCell,
   Checkbox,
-  Text
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  DialogTrigger
 } from '@fluentui/react-components'
 import { useGames } from '../hooks/useGames'
-import { useAdb } from '@renderer/hooks/useAdb'
-import { useUpload } from '@renderer/hooks/useUpload'
+import { useAdb } from '../hooks/useAdb'
+import { useUpload } from '../hooks/useUpload'
+import { useLabels } from '../design/theme'
 
-const UploadGamesDialog: React.FC = () => {
+export default function UploadGamesDialog(): React.JSX.Element {
   const { uploadCandidates, uploadCandidatesVersion, addGameToBlacklist } = useGames()
   const { selectedDevice } = useAdb()
   const { addToQueue } = useUpload()
-
-  const [showUploadDialog, setShowUploadDialog] = useState<boolean>(false)
-  const [selectedCandidates, setSelectedCandidates] = useState<Record<string, boolean>>({})
-  const [crackedFlags, setCrackedFlags] = useState<Record<string, boolean>>({})
-  const [isQueuing, setIsQueuing] = useState<boolean>(false)
-  const [queuedCount, setQueuedCount] = useState<number>(0)
-
+  const t = useLabels()
+  const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [modified, setModified] = useState<Set<string>>(new Set())
+  const [completed, setCompleted] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [feedback, setFeedback] = useState<{ queued: number; excluded: number; failed: number }>()
+  const submitting = useRef(false)
   const lastShownVersion = useRef(0)
 
   useEffect(() => {
-    if (uploadCandidates?.length > 0 && uploadCandidatesVersion > lastShownVersion.current) {
-      lastShownVersion.current = uploadCandidatesVersion
-      const initialSelected = uploadCandidates.reduce(
-        (acc, c) => {
-          acc[c.packageName] = true
-          return acc
-        },
-        {} as Record<string, boolean>
-      )
-      setSelectedCandidates(initialSelected)
-      setCrackedFlags({})
-      setShowUploadDialog(true)
-    }
-  }, [uploadCandidates, uploadCandidatesVersion])
-
-  const handleCandidateToggle = (packageName: string): void => {
-    setSelectedCandidates((prev) => ({ ...prev, [packageName]: !prev[packageName] }))
-  }
-
-  const handleCrackedToggle = (packageName: string): void => {
-    setCrackedFlags((prev) => ({ ...prev, [packageName]: !prev[packageName] }))
-  }
-
-  const handleSelectAll = (checked: boolean): void => {
-    setSelectedCandidates(
-      uploadCandidates.reduce(
-        (acc, c) => {
-          acc[c.packageName] = checked
-          return acc
-        },
-        {} as Record<string, boolean>
-      )
+    if (
+      submitting.current ||
+      !uploadCandidates.length ||
+      uploadCandidatesVersion <= lastShownVersion.current
     )
+      return
+    lastShownVersion.current = uploadCandidatesVersion
+    setSelected(new Set())
+    setModified(new Set())
+    setCompleted(new Set())
+    setFeedback(undefined)
+    setOpen(true)
+  }, [uploadCandidates, uploadCandidatesVersion, busy])
+
+  const candidates = uploadCandidates.filter((item) => !completed.has(item.packageName))
+  const selectedCount = candidates.filter((item) => selected.has(item.packageName)).length
+
+  function toggle(current: Set<string>, name: string, checked: boolean): Set<string> {
+    const next = new Set(current)
+    if (checked) next.add(name)
+    else next.delete(name)
+    return next
   }
 
-  const handleReverseSelection = (): void => {
-    setSelectedCandidates(
-      uploadCandidates.reduce(
-        (acc, c) => {
-          acc[c.packageName] = !selectedCandidates[c.packageName]
-          return acc
-        },
-        {} as Record<string, boolean>
-      )
-    )
-  }
-
-  const getHeaderCheckboxState = (): { checked: boolean; indeterminate: boolean } => {
-    if (!uploadCandidates?.length) return { checked: false, indeterminate: false }
-    const selectedCount = Object.values(selectedCandidates).filter(Boolean).length
-    return {
-      checked: selectedCount > 0 && selectedCount === uploadCandidates.length,
-      indeterminate: selectedCount > 0 && selectedCount < uploadCandidates.length
+  async function apply(action: 'upload' | 'exclude' | 'both'): Promise<void> {
+    const device = selectedDevice
+    if (submitting.current || !selectedCount || (action !== 'exclude' && !device)) return
+    submitting.current = true
+    setBusy(true)
+    setFeedback(undefined)
+    const result = { queued: 0, excluded: 0, failed: 0 }
+    const done = new Set<string>()
+    try {
+      for (const item of candidates) {
+        const checked = selected.has(item.packageName)
+        try {
+          if ((action === 'exclude' && checked) || (action === 'both' && !checked)) {
+            await addGameToBlacklist(item.packageName, item.versionCode)
+            result.excluded++
+          } else if (checked && device) {
+            const name = modified.has(item.packageName) ? `${item.gameName}_CRACKED` : item.gameName
+            if (!(await addToQueue(item.packageName, name, item.versionCode, device))) {
+              result.failed++
+              continue
+            }
+            result.queued++
+          } else continue
+          done.add(item.packageName)
+        } catch {
+          result.failed++
+        }
+      }
+      setCompleted((previous) => new Set([...previous, ...done]))
+      setFeedback(result)
+    } finally {
+      submitting.current = false
+      setBusy(false)
     }
   }
-
-  const resolvedGameName = (packageName: string, gameName: string): string =>
-    crackedFlags[packageName] ? `${gameName}_CRACKED` : gameName
-
-  const handleUpload = async (): Promise<void> => {
-    const toUpload = uploadCandidates.filter((c) => selectedCandidates[c.packageName])
-    setIsQueuing(true)
-    let count = 0
-    for (const c of toUpload) {
-      const ok = await addToQueue(
-        c.packageName,
-        resolvedGameName(c.packageName, c.gameName),
-        c.versionCode,
-        selectedDevice!
-      )
-      if (ok) count++
-    }
-    setQueuedCount(count)
-    setIsQueuing(false)
-    setTimeout(() => setShowUploadDialog(false), 900)
-  }
-
-  const handleBlacklist = async (): Promise<void> => {
-    const toBlacklist = uploadCandidates.filter((c) => selectedCandidates[c.packageName])
-    const closeAfter = toBlacklist.length === uploadCandidates.length
-    for (const c of toBlacklist) {
-      await addGameToBlacklist(c.packageName, c.versionCode)
-    }
-    if (closeAfter) setShowUploadDialog(false)
-  }
-
-  const handleUploadSelectedBlacklistRest = async (): Promise<void> => {
-    const toUpload = uploadCandidates.filter((c) => selectedCandidates[c.packageName])
-    const toBlacklist = uploadCandidates.filter((c) => !selectedCandidates[c.packageName])
-    setShowUploadDialog(false)
-    for (const c of toBlacklist) {
-      await addGameToBlacklist(c.packageName, c.versionCode)
-    }
-    for (const c of toUpload) {
-      await addToQueue(
-        c.packageName,
-        resolvedGameName(c.packageName, c.gameName),
-        c.versionCode,
-        selectedDevice!
-      )
-    }
-  }
-
-  const headerCheckboxState = getHeaderCheckboxState()
-  const anySelected = Object.values(selectedCandidates).some(Boolean)
-  const anyUnselected = uploadCandidates.some((c) => !selectedCandidates[c.packageName])
 
   return (
-    <Dialog open={showUploadDialog} onOpenChange={(_, data) => setShowUploadDialog(data.open)}>
-      <DialogSurface
-        mountNode={document.getElementById('portal')}
-        style={{
-          maxWidth: '1100px',
-          background: 'var(--sd-surface)',
-          border: '1px solid rgba(var(--vrcd-neon-raw),0.35)',
-          ['--colorNeutralForeground1' as string]: 'var(--vrcd-neon)',
-          ['--colorNeutralForeground2' as string]: 'rgba(var(--vrcd-neon-raw),0.75)',
-          ['--colorNeutralBackground1' as string]: 'var(--sd-surface)',
-          ['--colorNeutralStroke1' as string]: 'rgba(var(--vrcd-neon-raw),0.25)',
-          ['--colorBrandBackground' as string]: 'var(--vrcd-neon)',
-          ['--colorNeutralForegroundOnBrand' as string]: 'var(--sd-surface)'
-        }}
-      >
+    <Dialog
+      open={open}
+      onOpenChange={(_, event) => {
+        if (!submitting.current) setOpen(event.open)
+      }}
+    >
+      <DialogSurface className="sd-upload-dialog" mountNode={document.getElementById('portal')}>
         <DialogBody>
-          <DialogTitle>{'Upload Games'}</DialogTitle>
-          <DialogContent>
-            <Text>
-              {
-                'We found games on your device that could benefit the community. These games are either missing in our database or newer than the versions we have.'
-              }
-            </Text>
-
-            <Table style={{ marginTop: '16px' }}>
-              <TableHeader>
-                <TableRow>
-                  <TableHeaderCell style={{ width: '80px' }}>
-                    <Checkbox
-                      checked={
-                        headerCheckboxState.indeterminate ? 'mixed' : headerCheckboxState.checked
-                      }
-                      onChange={(_e, data) => handleSelectAll(!!data.checked)}
-                    />
-                    {'Upload'}
-                  </TableHeaderCell>
-                  <TableHeaderCell>{'Game'}</TableHeaderCell>
-                  <TableHeaderCell>{'Package Name'}</TableHeaderCell>
-                  <TableHeaderCell style={{ width: '100px' }}>{'Version'}</TableHeaderCell>
-                  <TableHeaderCell>{'Status'}</TableHeaderCell>
-                  <TableHeaderCell
-                    style={{ width: '90px' }}
-                    title="Mark as a modified/patched build — appends _CRACKED to the upload name"
-                  >
-                    <span
-                      style={{
-                        fontFamily: 'monospace',
-                        fontSize: '11px',
-                        color: 'rgba(255,120,0,0.9)',
-                        letterSpacing: '0.06em'
-                      }}
-                    >
-                      CRACKED
-                    </span>
-                  </TableHeaderCell>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {uploadCandidates
-                  .sort((a, b) => a.reason.localeCompare(b.reason))
-                  .map((candidate) => {
-                    const isCracked = crackedFlags[candidate.packageName] || false
-                    return (
-                      <TableRow key={candidate.packageName}>
-                        <TableCell>
-                          <Checkbox
-                            checked={selectedCandidates[candidate.packageName] || false}
-                            onChange={() => handleCandidateToggle(candidate.packageName)}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <span
-                            style={
-                              isCracked
-                                ? { color: 'rgba(255,140,0,0.9)', fontFamily: 'monospace' }
-                                : undefined
-                            }
-                          >
-                            {isCracked ? `${candidate.gameName}_CRACKED` : candidate.gameName}
-                          </span>
-                        </TableCell>
-                        <TableCell>{candidate.packageName}</TableCell>
-                        <TableCell>{candidate.versionCode}</TableCell>
-                        <TableCell>
-                          {candidate.reason === 'missing'
-                            ? 'Missing from database'
-                            : `${'Newer than database'} (${candidate.storeVersion})`}
-                        </TableCell>
-                        <TableCell>
-                          <Checkbox
-                            checked={isCracked}
-                            onChange={() => handleCrackedToggle(candidate.packageName)}
-                            aria-label="Mark as cracked"
-                          />
-                        </TableCell>
-                      </TableRow>
+          <DialogTitle>{t('Téléverser des jeux', 'Upload games')}</DialogTitle>
+          <DialogContent className="sd-upload-content">
+            <p>
+              {t(
+                'Choisissez les jeux du casque à ajouter à la file de téléversement.',
+                'Choose which games from the headset to add to the upload queue.'
+              )}
+            </p>
+            {candidates.length > 0 && (
+              <>
+                <Checkbox
+                  label={t('Sélectionner tous les jeux affichés', 'Select all listed games')}
+                  checked={
+                    selectedCount === candidates.length || (selectedCount > 0 ? 'mixed' : false)
+                  }
+                  disabled={busy}
+                  onChange={(_, data) =>
+                    setSelected(
+                      new Set(
+                        data.checked === true ? candidates.map((item) => item.packageName) : []
+                      )
                     )
-                  })}
-              </TableBody>
-            </Table>
-          </DialogContent>
-
-          <DialogActions>
-            {queuedCount > 0 && !isQueuing && (
-              <Text
-                size={200}
-                style={{
-                  color: 'rgba(var(--vrcd-neon-raw),0.8)',
-                  fontFamily: 'monospace',
-                  marginRight: 'auto'
-                }}
-              >
-                ✓ {queuedCount} queued
-              </Text>
+                  }
+                />
+                <ul className="sd-upload-list">
+                  {candidates.map((item) => (
+                    <li key={item.packageName}>
+                      <Checkbox
+                        label={item.gameName}
+                        checked={selected.has(item.packageName)}
+                        disabled={busy}
+                        onChange={(_, data) =>
+                          setSelected((current) =>
+                            toggle(current, item.packageName, data.checked === true)
+                          )
+                        }
+                      />
+                      <p className="sd-upload-meta">
+                        <span>{item.packageName}</span>
+                        <span>
+                          {t('Version', 'Version')} {item.versionCode} ·{' '}
+                          {item.reason === 'missing'
+                            ? t('Absent du catalogue', 'Missing from catalog')
+                            : t(
+                                `Version catalogue : ${item.storeVersion}`,
+                                `Catalog version: ${item.storeVersion}`
+                              )}
+                        </span>
+                      </p>
+                      <Checkbox
+                        label={t('Version modifiée', 'Modified build')}
+                        aria-label={t(
+                          `Version modifiée : ${item.gameName}`,
+                          `Modified build: ${item.gameName}`
+                        )}
+                        disabled={busy}
+                        checked={modified.has(item.packageName)}
+                        onChange={(_, data) =>
+                          setModified((current) =>
+                            toggle(current, item.packageName, data.checked === true)
+                          )
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
-
+            {!selectedDevice && candidates.length > 0 && (
+              <p role="status">
+                {t(
+                  'Connectez le casque pour téléverser les jeux.',
+                  'Connect the headset to upload games.'
+                )}
+              </p>
+            )}
+            {busy && (
+              <p role="status">{t('Traitement de la sélection…', 'Processing selection…')}</p>
+            )}
+            {feedback && (
+              <p
+                role={feedback.failed ? 'alert' : 'status'}
+                className={feedback.failed ? 'sd-upload-error' : undefined}
+              >
+                {t(
+                  `Ajouts à la file : ${feedback.queued} · Exclusions : ${feedback.excluded} · Échecs : ${feedback.failed}`,
+                  `Queued: ${feedback.queued} · Excluded: ${feedback.excluded} · Failed: ${feedback.failed}`
+                )}
+                {feedback.failed > 0 &&
+                  t(
+                    ' Vous pouvez réessayer les éléments restants.',
+                    ' You can retry the remaining items.'
+                  )}
+              </p>
+            )}
+          </DialogContent>
+          <DialogActions className="sd-upload-actions">
             <DialogTrigger disableButtonEnhancement>
-              <Button appearance="secondary" disabled={isQueuing}>
-                {'Cancel'}
-              </Button>
+              <Button disabled={busy}>{t('Fermer', 'Close')}</Button>
             </DialogTrigger>
-
-            <Button appearance="secondary" onClick={handleReverseSelection} disabled={isQueuing}>
-              Reverse selection
-            </Button>
-
-            <Button
-              appearance="secondary"
-              onClick={handleBlacklist}
-              disabled={!anySelected || isQueuing}
-            >
-              {'Blacklist Selected'}
-            </Button>
-
-            <Button
-              appearance="secondary"
-              onClick={handleUploadSelectedBlacklistRest}
-              disabled={!anySelected || !anyUnselected || isQueuing}
-              title="Upload the selected games and blacklist all unchecked games"
-            >
-              Upload selected, blacklist rest
-            </Button>
-
-            <Button
-              appearance="primary"
-              onClick={handleUpload}
-              disabled={!anySelected || isQueuing}
-            >
-              {isQueuing ? 'Queuing...' : 'Upload Selected Games'}
-            </Button>
+            {candidates.length > 0 && (
+              <>
+                <Button
+                  disabled={busy}
+                  onClick={() =>
+                    setSelected(
+                      new Set(
+                        candidates
+                          .filter((item) => !selected.has(item.packageName))
+                          .map((item) => item.packageName)
+                      )
+                    )
+                  }
+                >
+                  {t('Inverser la sélection', 'Invert selection')}
+                </Button>
+                <Button disabled={!selectedCount || busy} onClick={() => void apply('exclude')}>
+                  {t('Exclure la sélection', 'Exclude selected')}
+                </Button>
+                <Button
+                  disabled={
+                    !selectedDevice || !selectedCount || selectedCount === candidates.length || busy
+                  }
+                  onClick={() => void apply('both')}
+                >
+                  {t(
+                    'Téléverser la sélection et exclure le reste',
+                    'Upload selected and exclude the rest'
+                  )}
+                </Button>
+                <Button
+                  appearance="primary"
+                  disabled={!selectedDevice || !selectedCount || busy}
+                  onClick={() => void apply('upload')}
+                >
+                  {t(`Ajouter à la file (${selectedCount})`, `Add to queue (${selectedCount})`)}
+                </Button>
+              </>
+            )}
           </DialogActions>
         </DialogBody>
       </DialogSurface>
     </Dialog>
   )
 }
-
-export default UploadGamesDialog

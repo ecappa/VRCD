@@ -1,0 +1,22 @@
+[
+  [
+    "--sd-text",
+    "--sd-surface",
+    14.69
+  ],
+  [
+    "--sd-muted",
+    "--sd-surface",
+    8.99
+  ],
+  [
+    "--sd-focus",
+    "--sd-surface",
+    8.26
+  ],
+  [
+    "--sd-on-accent",
+    "--sd-accent",
+    6.21
+  ]
+]

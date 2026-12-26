@@ -14,11 +14,11 @@ import {
 import { useUpload } from '../hooks/useUpload'
 import { UploadItem } from '@shared/types'
 import {
-  DismissRegular,
-  DeleteRegular,
-  ArrowCounterclockwiseRegular,
-  DismissCircleRegular
-} from '@fluentui/react-icons'
+  X as DismissRegular,
+  Trash2 as DeleteRegular,
+  RotateCcw as ArrowCounterclockwiseRegular,
+  CircleX as DismissCircleRegular
+} from 'lucide-react'
 
 const useStyles = makeStyles({
   wrapper: {

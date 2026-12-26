@@ -60,7 +60,7 @@ function apply(): void {
   root.dataset.sdTheme = dark ? 'dark' : 'light'
   root.dataset.sdDensity = preferences.density
   root.dataset.sdMotion = effectiveMotion
-  root.lang = preferences.language
+  root.lang = preferences.language === 'fr' ? 'fr-CA' : 'en-CA'
   root.style.setProperty('--sd-accent-setting', preferences.accent)
   root.style.setProperty('--sd-radius', `${preferences.radius}px`)
   root.style.setProperty('--sd-font-scale', `${preferences.scale}%`)

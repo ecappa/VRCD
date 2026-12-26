@@ -14,7 +14,11 @@ import {
   makeStyles,
   tokens
 } from '@fluentui/react-components'
-import { CheckmarkCircleRegular, ServerRegular, DismissCircleRegular } from '@fluentui/react-icons'
+import {
+  CircleCheck as CheckmarkCircleRegular,
+  Server as ServerRegular,
+  CircleX as DismissCircleRegular
+} from 'lucide-react'
 import { useSettings } from '../hooks/useSettings'
 import { sanitizeBaseUri, isValidBaseUri } from '@shared/serverConfig'
 

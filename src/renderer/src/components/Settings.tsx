@@ -21,15 +21,15 @@ import {
   TableCellLayout
 } from '@fluentui/react-components'
 import {
-  FolderOpenRegular,
-  CheckmarkCircleRegular,
-  InfoRegular,
-  DeleteRegular,
-  ShareRegular,
-  DocumentTextRegular,
-  CopyRegular,
-  EditRegular
-} from '@fluentui/react-icons'
+  FolderOpen as FolderOpenRegular,
+  CircleCheck as CheckmarkCircleRegular,
+  Info as InfoRegular,
+  Trash2 as DeleteRegular,
+  Share2 as ShareRegular,
+  FileText as DocumentTextRegular,
+  Copy as CopyRegular,
+  Pencil as EditRegular
+} from 'lucide-react'
 import { useSettings } from '../hooks/useSettings'
 import { useGames } from '../hooks/useGames'
 import { useLogs } from '../hooks/useLogs'

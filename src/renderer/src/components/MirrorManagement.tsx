@@ -23,20 +23,20 @@ import {
   shorthands
 } from '@fluentui/react-components'
 import {
-  AddRegular,
-  DeleteRegular,
-  CheckmarkCircleRegular,
-  DismissCircleRegular,
-  ClockRegular,
-  PlayRegular,
-  RadioButtonRegular,
-  RecordRegular,
-  DocumentRegular,
-  CloudRegular,
-  ChevronDownRegular,
-  ChevronUpRegular,
-  DismissRegular
-} from '@fluentui/react-icons'
+  Plus as AddRegular,
+  Trash2 as DeleteRegular,
+  CircleCheck as CheckmarkCircleRegular,
+  CircleX as DismissCircleRegular,
+  Clock as ClockRegular,
+  Play as PlayRegular,
+  CircleDot as RadioButtonRegular,
+  Circle as RecordRegular,
+  File as DocumentRegular,
+  Cloud as CloudRegular,
+  ChevronDown as ChevronDownRegular,
+  ChevronUp as ChevronUpRegular,
+  X as DismissRegular
+} from 'lucide-react'
 import { useMirrors } from '../hooks/useMirrors'
 import { useSettings } from '../hooks/useSettings'
 import { Mirror } from '@shared/types'

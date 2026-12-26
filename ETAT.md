@@ -9,3 +9,10 @@
 - Rapport `_bmad-output/livraison-v1.md`. Relecture indépendante et essais matériels encore attendus.
 - **e18 fait (26 déc. 11:20-11:22)** : paquet hybride et déploiement pris en charge par Éric/OpenCode, script `scripts/package-hybrid.sh`. AppImage `SideDeck-1.0.0-x86_64.AppImage` (sha256 `a286789aa6973f7ad64524d1d14112ca552f1a72f3627256555118c7cef9c87f`) déployée dans `winpitoune:/home/eric/Applications/sidedeck/` (data isolé). Vérifié sur winpitoune : `[Portable] userData pinned to …/sidedeck/data`, `Loaded 3085 games`, CDP `2970 résultats`, 15 lignes montées, casque Meta Quest 3 vu par ADB. Preuve : `_bmad-output/e18-paquet-hybride.md` et `_bmad-output/recette/winpitoune-catalogue-reel.png`.
 - **Référentiel UI/UX Cappasoft imposé (26 déc. 11:30)** : `DESIGN.md` (v1.0, mail d'Éric du 26 déc. 11:15) à la racine, référencé dans `AGENTS.md` et `docs/DIRECTIVES-PILOTE.md` §10. Reste au pilote : audit de conformité `DESIGN.md` du renderer, corrections (dont `UploadGamesDialog` en anglais), captures 360/390/768/1280/1440 px, essais matériels e11-e16.
+
+## Passe Cappasoft et retour d’Éric du 26 décembre
+
+- Audit `_bmad-output/audit-design-cappasoft.md` et recette `_bmad-output/recette-design/index.html`. Téléversement bilingue, tri clavier, cartes 16:9, icônes Lucide et recherche vidéo dans la fiche.
+- 108 tests Vitest passent. Lint à zéro erreur, 27 avertissements. Build renderer vert. p95 de recherche à 34,7 ms sur catalogue synthétique.
+- L’effacement après tri n’a pas été reproduit sur le build de référence avec IPC simulé. Les nouveaux contrôles de tri ont été testés en tableau et en cartes.
+- Quest USB constaté avec VR CyberDeck actif. e11–e16 restent en revue pour les essais matériels. Le déploiement historique e18 est conservé et cette passe livre le renderer compilé.

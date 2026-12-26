@@ -15,6 +15,22 @@ export interface TablePreferences {
   visibleColumns: Record<string, boolean> // persisted column visibility
 }
 
+export const catalogSortKeys = ['name', 'version', 'downloads', 'size', 'lastUpdated'] as const
+
+export function restoreCatalogSorting(
+  prefs: Pick<
+    TablePreferences,
+    'viewMode' | 'tableSortKey' | 'tableSortDir' | 'cardSortKey' | 'cardSortDir'
+  >
+): { id: string; desc: boolean }[] {
+  const { viewMode, tableSortKey, tableSortDir, cardSortKey, cardSortDir } = prefs
+  const [key, direction] =
+    viewMode === 'cards' ? [cardSortKey, cardSortDir] : [tableSortKey, tableSortDir]
+  return catalogSortKeys.some((column) => column === key)
+    ? [{ id: key, desc: direction === 'desc' }]
+    : []
+}
+
 const STORAGE_KEY = 'avr-table-prefs-v6'
 const OLD_KEYS = [
   'avr-table-prefs-v1',

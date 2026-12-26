@@ -16,13 +16,13 @@ import {
   makeStyles
 } from '@fluentui/react-components'
 import {
-  ServerRegular,
-  SettingsRegular,
-  CheckmarkCircleRegular,
-  DismissCircleRegular,
-  ClockRegular,
-  PlayRegular
-} from '@fluentui/react-icons'
+  Server as ServerRegular,
+  Settings as SettingsRegular,
+  CircleCheck as CheckmarkCircleRegular,
+  CircleX as DismissCircleRegular,
+  Clock as ClockRegular,
+  Play as PlayRegular
+} from 'lucide-react'
 import { useMirrors } from '../hooks/useMirrors'
 import MirrorManagement from './MirrorManagement'
 

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Dialog, DialogSurface, DialogBody, Button, Text } from '@fluentui/react-components'
-import { CopyRegular } from '@fluentui/react-icons'
+import { Copy as CopyRegular } from 'lucide-react'
 
 const NEON = 'var(--vrcd-neon)'
 const BG = 'var(--sd-surface)'

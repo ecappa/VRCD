@@ -1,12 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { FluentProvider, teamsDarkTheme, teamsLightTheme } from '@fluentui/react-components'
 import {
-  ArchiveRegular,
-  ArrowSwapRegular,
-  AppsListRegular,
-  HeadsetRegular,
-  SettingsRegular
-} from '@fluentui/react-icons'
+  Archive as ArchiveRegular,
+  ArrowLeftRight as ArrowSwapRegular,
+  List as AppsListRegular,
+  Headset as HeadsetRegular,
+  Info as InfoRegular,
+  Settings as SettingsRegular
+} from 'lucide-react'
 import { AdbProvider } from '../context/AdbProvider'
 import { DependencyProvider } from '../context/DependencyProvider'
 import { DownloadProvider } from '../context/DownloadProvider'
@@ -189,8 +190,9 @@ function Shell(): React.JSX.Element {
           className="sd-about"
           onClick={() => setCredits(true)}
           title={t('À propos', 'About')}
+          aria-label={t('À propos', 'About')}
         >
-          <span aria-hidden>ⓘ</span>
+          <InfoRegular aria-hidden />
           <span>{t('À propos', 'About')}</span>
         </button>
       </aside>
@@ -203,11 +205,13 @@ function Shell(): React.JSX.Element {
           <Suspense fallback={<DependencyState />}>
             {!isReady && view !== 'settings' && <DependencyState />}
             {isReady && view === 'catalog' && (
-              <GamesView
-                onBackToDevices={() => setView('device')}
-                onTransfers={() => setView('transfers')}
-                onSettings={() => setView('settings')}
-              />
+              <ErrorBoundary>
+                <GamesView
+                  onBackToDevices={() => setView('device')}
+                  onTransfers={() => setView('transfers')}
+                  onSettings={() => setView('settings')}
+                />
+              </ErrorBoundary>
             )}
             {isReady && view === 'transfers' && (
               <>

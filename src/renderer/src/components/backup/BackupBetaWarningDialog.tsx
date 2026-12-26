@@ -7,7 +7,7 @@ import {
   Text,
   Checkbox
 } from '@fluentui/react-components'
-import { WarningRegular } from '@fluentui/react-icons'
+import { TriangleAlert as WarningRegular } from 'lucide-react'
 
 const NEON = 'var(--vrcd-neon)'
 const BG = 'var(--sd-surface)'

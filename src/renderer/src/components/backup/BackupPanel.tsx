@@ -1,7 +1,11 @@
 import { useLabels } from '../../design/theme'
 import React, { useState } from 'react'
 import { Button, Text, Spinner } from '@fluentui/react-components'
-import { ArrowUploadRegular, DeleteRegular, ArrowClockwiseRegular } from '@fluentui/react-icons'
+import {
+  Upload as ArrowUploadRegular,
+  Trash2 as DeleteRegular,
+  RotateCw as ArrowClockwiseRegular
+} from 'lucide-react'
 import { useAdb } from '@renderer/hooks/useAdb'
 import { getBackupBetaAgreed } from '@renderer/hooks/useExtrasSettings'
 import { BackupEntry, BackupVerification } from '@shared/types'

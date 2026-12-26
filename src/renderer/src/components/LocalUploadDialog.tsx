@@ -18,11 +18,11 @@ import {
   tokens
 } from '@fluentui/react-components'
 import {
-  FolderOpenRegular,
-  DocumentRegular,
-  DeleteRegular,
-  ArrowUploadRegular
-} from '@fluentui/react-icons'
+  FolderOpen as FolderOpenRegular,
+  File as DocumentRegular,
+  Trash2 as DeleteRegular,
+  Upload as ArrowUploadRegular
+} from 'lucide-react'
 import { LocalUploadError } from '@shared/types'
 
 const useStyles = makeStyles({

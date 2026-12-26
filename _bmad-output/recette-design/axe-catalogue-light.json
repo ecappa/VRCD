@@ -1,0 +1,13 @@
+[
+  [
+    "aria-hidden-focus",
+    [
+      [
+        "i[role=\"none\"][data-tabster-dummy=\"\"]:nth-child(1)"
+      ],
+      [
+        "i[role=\"none\"][data-tabster-dummy=\"\"]:nth-child(3)"
+      ]
+    ]
+  ]
+]
