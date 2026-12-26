@@ -545,13 +545,13 @@ function cardColumns(cardSize: number): number {
 }
 
 const COLOR_SWATCHES = [
-  { label: 'None', value: 'transparent' },
-  { label: 'Cyan', value: 'rgba(0, 212, 255, 0.07)' },
-  { label: 'Purple', value: 'rgba(176, 64, 255, 0.07)' },
-  { label: 'Pink', value: 'rgba(255, 0, 180, 0.06)' },
-  { label: 'Green', value: 'rgba(0, 255, 128, 0.07)' },
-  { label: 'Blue', value: 'rgba(40, 120, 255, 0.08)' },
-  { label: 'Subtle', value: 'rgba(255, 255, 255, 0.05)' }
+  { fr: 'Aucune', en: 'None', value: 'transparent' },
+  { fr: 'Cyan', en: 'Cyan', value: 'rgba(0, 212, 255, 0.07)' },
+  { fr: 'Violet', en: 'Purple', value: 'rgba(176, 64, 255, 0.07)' },
+  { fr: 'Rose', en: 'Pink', value: 'rgba(255, 0, 180, 0.06)' },
+  { fr: 'Vert', en: 'Green', value: 'rgba(0, 255, 128, 0.07)' },
+  { fr: 'Bleu', en: 'Blue', value: 'rgba(40, 120, 255, 0.08)' },
+  { fr: 'Discrète', en: 'Subtle', value: 'rgba(255, 255, 255, 0.05)' }
 ] as const
 
 const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onSettings }) => {
@@ -3187,11 +3187,15 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                   ref={viewOptionsTrigger}
                   appearance="subtle"
                   icon={<OptionsRegular />}
-                  title={prefs.viewMode === 'cards' ? 'Card view options' : 'Display options'}
+                  title={
+                    prefs.viewMode === 'cards'
+                      ? t('Options des cartes', 'Card view options')
+                      : t('Options du tableau', 'Table view options')
+                  }
                   aria-label={
                     prefs.viewMode === 'cards'
                       ? t('Options des cartes', 'Card view options')
-                      : t('Options du tableau', 'Display options')
+                      : t('Options du tableau', 'Table view options')
                   }
                   size="small"
                   style={{
@@ -3205,7 +3209,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 aria-label={
                   prefs.viewMode === 'cards'
                     ? t('Options des cartes', 'Card view options')
-                    : t('Options du tableau', 'Display options')
+                    : t('Options du tableau', 'Table view options')
                 }
                 style={{
                   minWidth: '260px',
@@ -3224,9 +3228,9 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 >
                   {prefs.viewMode === 'cards' ? (
                     <>
-                      <Text weight="semibold">Card View Options</Text>
+                      <Text weight="semibold">{t('Options des cartes', 'Card view options')}</Text>
                       <div>
-                        <Text size={200}>Card Size</Text>
+                        <Text size={200}>{t('Taille des cartes', 'Card size')}</Text>
                         <Slider
                           min={0}
                           max={100}
@@ -3238,9 +3242,9 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                     </>
                   ) : (
                     <>
-                      <Text weight="semibold">Display Options</Text>
+                      <Text weight="semibold">{t('Options du tableau', 'Table view options')}</Text>
                       <div>
-                        <Text size={200}>Row Density</Text>
+                        <Text size={200}>{t('Densité des lignes', 'Row density')}</Text>
                         <Slider
                           min={50}
                           max={100}
@@ -3256,8 +3260,9 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                           justifyContent: 'space-between'
                         }}
                       >
-                        <Text size={200}>Alternating rows</Text>
+                        <Text size={200}>{t('Lignes alternées', 'Alternating rows')}</Text>
                         <Switch
+                          aria-label={t('Lignes alternées', 'Alternating rows')}
                           checked={prefs.alternatingRows}
                           onChange={(_, d) => setPrefs({ alternatingRows: d.checked })}
                         />
@@ -3272,52 +3277,37 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                         >
                           {(
                             [
-                              { label: 'Even row colour', key: 'evenRowColor' as const },
-                              { label: 'Odd row colour', key: 'oddRowColor' as const }
-                            ] as { label: string; key: 'evenRowColor' | 'oddRowColor' }[]
-                          ).map(({ label, key }) => (
-                            <div key={key}>
-                              <Text size={200}>{label}</Text>
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  gap: '6px',
-                                  flexWrap: 'wrap',
-                                  marginTop: '4px'
-                                }}
-                              >
+                              ['evenRowColor', 'Couleur des lignes paires', 'Even row colour'],
+                              ['oddRowColor', 'Couleur des lignes impaires', 'Odd row colour']
+                            ] as const
+                          ).map(([key, fr, en]) => (
+                            <div key={key} role="group" aria-label={t(fr, en)}>
+                              <Text size={200}>{t(fr, en)}</Text>
+                              <div className="sd-row-swatches">
                                 {COLOR_SWATCHES.map((sw) => (
                                   <button
-                                    key={sw.label}
-                                    title={sw.label}
-                                    style={{
-                                      width: '22px',
-                                      height: '22px',
-                                      borderRadius: '4px',
-                                      padding: 0,
-                                      cursor: 'pointer',
-                                      background: sw.value,
-                                      border:
-                                        prefs[key] === sw.value
-                                          ? '2px solid #00d4ff'
-                                          : '1px solid rgba(128,128,128,0.3)'
-                                    }}
+                                    type="button"
+                                    key={sw.value}
+                                    className="sd-row-swatch"
+                                    title={t(sw.fr, sw.en)}
+                                    aria-label={t(sw.fr, sw.en)}
+                                    aria-pressed={prefs[key] === sw.value}
+                                    style={{ backgroundColor: sw.value }}
                                     onClick={() => setPrefs({ [key]: sw.value })}
-                                  />
+                                  >
+                                    {prefs[key] === sw.value && (
+                                      <CheckmarkCircleRegular size={14} aria-hidden="true" />
+                                    )}
+                                  </button>
                                 ))}
                                 <input
                                   type="color"
-                                  value={prefs[key] === 'transparent' ? '#000000' : prefs[key]}
-                                  title="Custom colour"
-                                  style={{
-                                    width: '22px',
-                                    height: '22px',
-                                    borderRadius: '4px',
-                                    border: '1px solid rgba(128,128,128,0.3)',
-                                    padding: 0,
-                                    cursor: 'pointer',
-                                    background: 'none'
-                                  }}
+                                  className="sd-row-swatch"
+                                  value={
+                                    /^#[0-9a-f]{6}$/i.test(prefs[key]) ? prefs[key] : '#000000'
+                                  }
+                                  title={t('Couleur personnalisée', 'Custom colour')}
+                                  aria-label={t('Couleur personnalisée', 'Custom colour')}
                                   onChange={(e) => setPrefs({ [key]: e.target.value })}
                                 />
                               </div>

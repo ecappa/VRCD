@@ -20,6 +20,11 @@ it('recovers a failed render on retry', () => {
       </ErrorBoundary>
     )
     expect(screen.getByRole('alert')).toBeTruthy()
+    expect(consoleError).toHaveBeenCalledWith(
+      '[SideDeck]',
+      expect.objectContaining({ message: 'Fixture' }),
+      expect.stringContaining('View')
+    )
     broken = false
     fireEvent.click(screen.getByRole('button', { name: /try again|réessayer/i }))
     expect(screen.getByText('Ready')).toBeTruthy()

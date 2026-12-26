@@ -32,3 +32,9 @@
 - `_bmad-output/recette-jaquettes/` contient 28 captures et 35 mesures positives dans Chromium sur minis. Typecheck, lint, 108 tests et build renderer passent.
 - La V2.1 déployée reste en place. La nouvelle révision renderer n’a pas été empaquetée ni validée sur winpitoune.
 - **Passe jaquettes entières (26 déc. 12:14-12:16)** : commit `777b3a3` (rapport `_bmad-output/recette-jaquettes/README.md`, 28 captures, 35 mesures sans rognage, 108 tests) : jaquettes en `object-fit: contain` dans les cartes, le tableau, l'inspecteur (`GameCover`, 140×78,8) et les téléchargements. AppImage reconstruite et redéployée à 12:15 (sha256 `3a79e961a7c35370…`), relancée sur winpitoune : `Loaded 3085 games`, mesures CDP `contain` sur tableau (40×22,5), inspecteur (140×78,8) et cartes (207×109,6), captures `_bmad-output/recette-design/winpitoune-v2-2-{tableau,inspecteur,cartes}.png`. VRCD PID 4244 intact.
+
+## Corrections revue GLM 5.4
+
+- Diagnostic SideDeck bilingue, fermeture protégée, erreurs de rendu journalisées, options d’affichage accessibles et notes de version assainies.
+- Sur minis, `npm run typecheck`, `npm run lint` (0 erreur, 23 avertissements), `npm test` (111 tests) et build Vite renderer réussis. Recette Chromium sur build avec IPC simulé. [Rapport et captures](_bmad-output/reviews/20261226-fixes-revue-glm.md).
+- La V2.2 déployée à 12 h 15 correspond à `777b3a3`. Le durcissement et l’essai du paquet hybride restent ouverts. Aucun redéploiement pendant cette passe.

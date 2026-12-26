@@ -883,3 +883,34 @@ a {
     translate: var(--sd-3);
   }
 }
+
+.sd-row-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sd-1);
+  margin-block-start: var(--sd-1);
+}
+
+.sd-row-swatch {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 1px solid var(--sd-border);
+  border-radius: var(--sd-1);
+  color: var(--sd-accent-ink);
+  cursor: pointer;
+}
+
+.sd-row-swatch[aria-pressed='true'] {
+  border-color: var(--sd-accent-ink);
+}
+
+@media (pointer: coarse) {
+  .sd-row-swatch {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+}

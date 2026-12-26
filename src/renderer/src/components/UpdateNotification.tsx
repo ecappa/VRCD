@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import DOMPurify from 'dompurify'
 import { marked } from 'marked'
 import {
   Button,
@@ -223,11 +224,13 @@ export function UpdateNotification(): React.ReactElement | null {
 
   const releaseNotesHtml = useMemo(() => {
     if (!updateAvailable?.releaseNotes) return ''
+    let html: string
     try {
-      return String(marked.parse(updateAvailable.releaseNotes, { breaks: true }))
+      html = String(marked.parse(updateAvailable.releaseNotes, { breaks: true }))
     } catch {
-      return updateAvailable.releaseNotes
+      html = updateAvailable.releaseNotes
     }
+    return DOMPurify.sanitize(html, { USE_PROFILES: { html: true } })
   }, [updateAvailable?.releaseNotes])
 
   const formatCommitDate = (dateString: string): string => {

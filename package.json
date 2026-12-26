@@ -40,6 +40,7 @@
     "@electron-toolkit/utils": "^4.0.0",
     "axios": "^1.9.0",
     "compare-versions": "^6.1.1",
+    "dompurify": "^3.5.2",
     "electron-log": "^5.4.1",
     "execa": "^9.6.0",
     "ini": "^5.0.0",

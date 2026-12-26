@@ -38,7 +38,6 @@ import { useExtrasSettings } from '../hooks/useExtrasSettings'
 import BackupBetaWarningDialog from './backup/BackupBetaWarningDialog'
 import AppearancePanel from '../design/AppearancePanel'
 import { useLabels } from '../design/theme'
-import { UpdateNotification } from './UpdateNotification'
 import MirrorManagement from './MirrorManagement'
 import type { DownloadProxySettings, TrailerScanProgress, TrailerScanResult } from '@shared/types'
 
@@ -970,7 +969,6 @@ const Settings: React.FC = () => {
   const [editedDownloadPath, setEditedDownloadPath] = useState(downloadPath)
   const [editedExtractionPath, setEditedExtractionPath] = useState(extractionPath)
   const [panel, setPanel] = useState<(typeof settingsPanels)[number][0]>('appearance')
-  const [updatesOpen, setUpdatesOpen] = useState(false)
   const t = useLabels()
   const [hideAdultContent, setHideAdultContentLocal] = useState<boolean>(() => {
     try {
@@ -1564,10 +1562,12 @@ const Settings: React.FC = () => {
             <div className="sd-settings-group">
               <h2>{t('Version du moteur', 'Engine version')}</h2>
               {appVersion && <p>VR CyberDeck {appVersion}</p>}
-              <Button onClick={() => setUpdatesOpen(!updatesOpen)}>
-                {t('État des mises à jour', 'Update status')}
-              </Button>
-              {updatesOpen && <UpdateNotification />}
+              <p>
+                {t(
+                  'Pour mettre SideDeck à jour, reconstruisez son AppImage depuis ce dépôt.',
+                  'To update SideDeck, rebuild its AppImage from this repository.'
+                )}
+              </p>
             </div>
             <LogUploadSettings />
             <TrailerScanSettings />

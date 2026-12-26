@@ -68,4 +68,10 @@ Typecheck, lint (23 avertissements, 0 erreur), 108 tests Vitest et le build rend
 
 Les jaquettes utilisent `contain` dans le tableau, les cartes, l’inspecteur, les téléchargements et la lightbox. Les commandes de la carte sont sous l’image et le survol conserve le mouvement de la carte sans agrandir la jaquette. Échap ferme la lightbox et rend le focus à sa miniature.
 
-Les [28 captures et 35 mesures positives](recette-jaquettes/index.html) ont été produites dans Chromium sur minis avec jaquettes synthétiques. Les relevés couvrent 360, 390, 768, 1280 et 1440 px en clair et sombre. Typecheck, lint (0 erreur, 27 avertissements), 108 tests Vitest et le build renderer passent. Cette révision n’a pas été empaquetée ni validée sur winpitoune. La V2.1 installée reste en place.
+Les [28 captures et 35 mesures positives](recette-jaquettes/index.html) ont été produites dans Chromium sur minis avec jaquettes synthétiques. Les relevés couvrent 360, 390, 768, 1280 et 1440 px en clair et sombre. Typecheck, lint (0 erreur, 27 avertissements), 108 tests Vitest et le build renderer passent. Le commit renderer `777b3a3` a été empaqueté puis déployé sur winpitoune le 26 décembre à 12 h 15 en V2.2 (SHA‑256 `3a79e961a7c35370…`, déploiement consigné dans `7f02f7d`). La recette native a observé `Loaded 3085 games` et `object-fit: contain` dans le tableau, l’inspecteur et les cartes. [Captures de la V2.2](recette-design/).
+
+## Corrections revue GLM 5.4
+
+Le diagnostic indique en français et en anglais comment mettre SideDeck à jour. Le renderer ne monte plus le composant de mise à jour amont. Le dialogue de fermeture ignore les nœuds détachés et le gestionnaire d’erreurs journalise la pile React. Les options d’affichage ont des libellés bilingues, des pastilles nommées avec un état de sélection annoncé et des cibles de 24 × 24 px au minimum. DOMPurify assainit les notes de version dans le composant conservé.
+
+Sur minis, typecheck et build renderer réussis, ESLint à 0 erreur et 23 avertissements, 111 tests Vitest réussis. La recette Chromium a mesuré les cibles à cinq largeurs, vérifié la sélection au clavier et testé le diagnostic avec IPC simulé. Le durcissement et l’essai du paquet hybride restent ouverts. Cette passe n’a effectué aucun redéploiement. [Détail, preuves et limites](reviews/20261226-fixes-revue-glm.md).

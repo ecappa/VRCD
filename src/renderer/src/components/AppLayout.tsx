@@ -62,7 +62,7 @@ function DependencyState(): React.JSX.Element {
   )
 }
 
-function StatusBar(): React.JSX.Element {
+export function StatusBar(): React.JSX.Element {
   const { selectedDeviceDetails } = useAdb()
   const { lastSyncTime } = useGames()
   const { queue, storageStatus } = useDownload()
@@ -88,8 +88,9 @@ function StatusBar(): React.JSX.Element {
       window.api.app.onCloseRequested(() => {
         if (!busyRef.current) {
           window.api.app.confirmClose()
-        } else if (!closeDialog.current?.open) {
-          closeDialog.current?.showModal()
+        } else {
+          const dialog = closeDialog.current
+          if (dialog?.isConnected && !dialog.open) dialog.showModal()
         }
       }),
     []

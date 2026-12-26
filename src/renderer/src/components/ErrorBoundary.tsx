@@ -11,6 +11,10 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
     return { message: error instanceof Error ? error.message : String(error) }
   }
 
+  componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    console.error('[SideDeck]', error, info.componentStack)
+  }
+
   render(): React.ReactNode {
     if (this.state.message === null) return this.props.children
     const fr = document.documentElement.lang.startsWith('fr')
