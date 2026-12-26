@@ -1,0 +1,29 @@
+{
+  "cards": 20,
+  "catalogReadyMs": 117.5,
+  "domNodes": 625,
+  "firstContentfulPaintMs": 88,
+  "fixture": 3085,
+  "infiniteAnimations": 0,
+  "p95Ms": 33.5,
+  "searchSamplesMs": [
+    22.9,
+    33.5,
+    33.2,
+    33.4,
+    33.2,
+    33.3,
+    33.3,
+    33.2,
+    33.4,
+    33.3,
+    33.3,
+    33.4
+  ],
+  "switchMs": 66.6,
+  "tableRows": 15,
+  "viewport": [
+    1440,
+    900
+  ]
+}

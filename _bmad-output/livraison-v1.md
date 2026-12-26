@@ -55,3 +55,11 @@ Le [nouvel audit](audit-design-cappasoft.md) et la [recette](recette-design/inde
 Sur minis, typecheck, lint (0 erreur, 27 avertissements), 108 tests Vitest et `./node_modules/.bin/vite build --config vite.renderer.config.ts` passent. La série finale mesure 34,7 ms au p95 en recherche et 30 cartes montées à 1440 px. Axe ne signale rien dans le dialogue isolé. Les sentinelles de focus Fluent restent signalées dans le catalogue. Le zoom CSS à 200 % a été vérifié. Le zoom natif, le lecteur d’écran, la relecture indépendante et la recette matérielle restent à valider.
 
 Le Quest 3 est visible en USB, avec VR CyberDeck encore actif (PID 4244). Les essais sur le casque partagé n’ont pas été exécutés. Le déploiement historique e18 reste en place. Le nouveau build renderer n’a pas été injecté ni redéployé.
+
+## Retour V2 — options de vue et mouvement
+
+La hauteur de la fenêtre s’applique uniquement au provider racine. Le portail Fluent est transparent et de hauteur nulle dans la recette. Les options Cartes restent ancrées et laissent voir le catalogue. Le curseur reçoit le focus, Échap et le clic extérieur ferment les options. Le menu d’installation, deux listes et deux familles de dialogues ont également été ouverts. La grille réserve 8 px en haut et en bas pour garder la bordure et le focus visibles. [Protocole de régression et limites](recette-v2/README.md) · [Captures](recette-v2/index.html).
+
+Cascade bornée des éléments visibles, déplacements au tri, fondu de bascule et de thème, entrée et sortie de fiche, survol des cartes et retours animés. La durée est à 0 ms en mouvement système réduit. Sur minis avec 3 085 entrées simulées, le p95 est de 33,5 ms en recherche et 17,7 ms pour le tri. La bascule Cartes prend 66,6 ms contre 49,7 ms précédemment.
+
+Typecheck, lint (23 avertissements, 0 erreur), 108 tests Vitest et le build renderer passent. La V2 précédemment déployée reste sur winpitoune. Cette passe n’a pas reconstruit ni redéployé l’AppImage. La validation native de cette révision et la relecture indépendante restent à faire.

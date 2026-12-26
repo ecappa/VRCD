@@ -1,3 +1,4 @@
+import { transitionView } from './motion'
 import { useCallback, useSyncExternalStore } from 'react'
 
 export const appName = 'SideDeck'
@@ -73,6 +74,14 @@ darkScheme?.addEventListener('change', apply)
 systemReducedMotion?.addEventListener('change', apply)
 
 export function setAppearance(patch: Partial<Appearance>): void {
+  if (patch.mode && patch.mode !== preferences.mode) {
+    transitionView(() => saveAppearance(patch))
+    return
+  }
+  saveAppearance(patch)
+}
+
+function saveAppearance(patch: Partial<Appearance>): void {
   preferences = validated({ ...preferences, ...patch })
   try {
     localStorage.setItem(key, JSON.stringify(preferences))

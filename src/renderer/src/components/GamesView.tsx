@@ -1,3 +1,4 @@
+import { motionDuration, transitionView } from '../design/motion'
 import { ImageOff } from 'lucide-react'
 import { notify } from '../design/notify'
 import React, {
@@ -615,6 +616,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
 
   const [shellDialogOpen, setShellDialogOpen] = useState(false)
   const [viewOptionsOpen, setViewOptionsOpen] = useState(false)
+  const viewOptionsTrigger = useRef<HTMLButtonElement>(null)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { prefs, setPrefs } = useTablePreferences()
   const { starredPackages, isStarred, toggleStarred } = useStarredGames()
@@ -1139,6 +1141,19 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     ]
   }, [isStarred, styles, tableWidth, toggleStarred, sortMetadata, t])
 
+  const resultsRef = useRef<HTMLDivElement>(null)
+  const previousPositions = useRef<Map<string, DOMRect> | null>(null)
+  function changeSorting(next: SortingState): void {
+    if (motionDuration() && resultsRef.current) {
+      previousPositions.current = new Map(
+        Array.from(resultsRef.current.querySelectorAll<HTMLElement>('[data-result-key]')).map(
+          (element) => [element.dataset.resultKey ?? '', element.getBoundingClientRect()]
+        )
+      )
+    }
+    setSorting(next)
+  }
+
   const table = useReactTable({
     data: filteredGames,
     columns,
@@ -1151,7 +1166,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       columnSizing
     },
     onSortingChange: (updater) =>
-      setSorting(typeof updater === 'function' ? updater(sorting) : updater),
+      changeSorting(typeof updater === 'function' ? updater(sorting) : updater),
     onColumnFiltersChange: setColumnFilters,
     onColumnSizingChange: setColumnSizing,
     getCoreRowModel: getCoreRowModel(),
@@ -1168,7 +1183,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     ['lastUpdated', t('Mise à jour', 'Updated')]
   ] as const
 
-  const setSort = (id: string, desc: boolean): void => setSorting(id ? [{ id, desc }] : [])
+  const setSort = (id: string, desc: boolean): void => changeSorting(id ? [{ id, desc }] : [])
   useEffect(() => {
     const first = sorting[0]
     setPrefs({
@@ -1190,7 +1205,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     const frame = requestAnimationFrame(() => performance.mark('sidedeck:catalog-ready'))
     return () => cancelAnimationFrame(frame)
   }, [loadingGames, rows.length])
-  const resultsRef = useRef<HTMLDivElement>(null)
   const cardScrollRef = useRef<HTMLDivElement>(null)
   const [cardWidth, setCardWidth] = useState(0)
   const cardCount = Math.max(
@@ -1221,8 +1235,15 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
   useEffect(() => {
     const element = cardScrollRef.current
     if (!element) return
-    setCardWidth(element.clientWidth)
-    const observer = new ResizeObserver(() => setCardWidth(element.clientWidth))
+    function measure(): void {
+      if (!element) return
+      const style = getComputedStyle(element)
+      setCardWidth(
+        element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()
   }, [prefs.viewMode, rows.length, loadingGames, isServerMode])
@@ -1234,8 +1255,20 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     cardVirtualizer.measure()
   }, [cardHeight, cardCount, cardVirtualizer])
 
+  const handleCloseDialog = useCallback((): void => {
+    transitionView(() => {
+      setIsDialogOpen(false)
+      setDialogGame(null)
+    })
+  }, [setDialogGame])
+
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape' && viewOptionsOpen) {
+        setViewOptionsOpen(false)
+        viewOptionsTrigger.current?.focus()
+        return
+      }
       const target = event.target
       const editing =
         target instanceof HTMLElement &&
@@ -1263,13 +1296,12 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
         isDialogOpen &&
         !(target instanceof HTMLElement && target.closest('[role="dialog"], dialog'))
       ) {
-        setIsDialogOpen(false)
-        setDialogGame(null)
+        handleCloseDialog()
       }
     }
     window.addEventListener('keydown', focusSearch)
     return () => window.removeEventListener('keydown', focusSearch)
-  }, [isDialogOpen, setDialogGame])
+  }, [handleCloseDialog, isDialogOpen, viewOptionsOpen])
 
   // Reset the table scroll to the top whenever the user changes the filter tab
   // or the search term. The virtualized table derives its visible rows from the
@@ -1282,6 +1314,37 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
     if (el) el.scrollTop = 0
     if (cardScrollRef.current) cardScrollRef.current.scrollTop = 0
   }, [activeFilter, globalFilter, prefs.viewMode, sorting])
+
+  useEffect(() => {
+    const duration = motionDuration()
+    const old = previousPositions.current
+    previousPositions.current = null
+    if (!duration || loadingGames) return
+    const frame = requestAnimationFrame(() => {
+      const elements = Array.from(
+        resultsRef.current?.querySelectorAll<HTMLElement>('[data-result-key]') ?? []
+      )
+      const changes = elements.slice(0, 18).map((element) => {
+        const before = old?.get(element.dataset.resultKey ?? '')
+        const after = element.getBoundingClientRect()
+        return { element, x: before ? before.x - after.x : 0, y: before ? before.y - after.y : 0 }
+      })
+      changes.forEach(({ element, x, y }, index) => {
+        if (Math.abs(x) + Math.abs(y) > 1 && Math.abs(y) < 400) {
+          element.animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], {
+            duration,
+            easing: 'ease-out'
+          })
+        } else if (!old) {
+          element.animate([{ opacity: 0.65 }, { opacity: 1 }], {
+            duration: duration - 25,
+            delay: Math.min(index, 7) * 8
+          })
+        }
+      })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [activeFilter, loadingGames, sorting])
 
   // Safety net for the "search stops working while the app is busy" case: when a
   // background library refresh (e.g. an install finishing and repopulating the
@@ -1367,11 +1430,6 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
       setIsDialogOpen(true)
     }
   }, [dialogGame])
-
-  const handleCloseDialog = useCallback((): void => {
-    setIsDialogOpen(false)
-    setDialogGame(null)
-  }, [setDialogGame])
 
   const handleInstall = (game: GameInfo): void => {
     if (!game) return
@@ -3100,7 +3158,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
               icon={prefs.viewMode === 'table' ? <GridRegular /> : <TableRegular />}
               onClick={() => {
                 const next = prefs.viewMode === 'table' ? 'cards' : 'table'
-                setPrefs({ viewMode: next })
+                transitionView(() => setPrefs({ viewMode: next }))
               }}
               aria-label={
                 prefs.viewMode === 'table'
@@ -3125,9 +3183,15 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
             >
               <PopoverTrigger>
                 <Button
+                  ref={viewOptionsTrigger}
                   appearance="subtle"
                   icon={<OptionsRegular />}
                   title={prefs.viewMode === 'cards' ? 'Card view options' : 'Display options'}
+                  aria-label={
+                    prefs.viewMode === 'cards'
+                      ? t('Options des cartes', 'Card view options')
+                      : t('Options du tableau', 'Display options')
+                  }
                   size="small"
                   style={{
                     color: 'rgba(var(--vrcd-neon-raw),0.7)',
@@ -3137,6 +3201,11 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                 />
               </PopoverTrigger>
               <PopoverSurface
+                aria-label={
+                  prefs.viewMode === 'cards'
+                    ? t('Options des cartes', 'Card view options')
+                    : t('Options du tableau', 'Display options')
+                }
                 style={{
                   minWidth: '260px',
                   background: 'var(--sd-surface)',
@@ -3160,6 +3229,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                         <Slider
                           min={0}
                           max={100}
+                          aria-label={t('Taille des cartes', 'Card size')}
                           value={prefs.cardSize}
                           onChange={(_, d) => setPrefs({ cardSize: d.value })}
                         />
@@ -3173,6 +3243,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                         <Slider
                           min={50}
                           max={100}
+                          aria-label={t('Densité des lignes', 'Row density')}
                           value={Math.max(50, prefs.rowDensity)}
                           onChange={(_, d) => setPrefs({ rowDensity: d.value })}
                         />
@@ -3464,6 +3535,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                   key={row.id}
                                   className="game-card"
                                   tabIndex={0}
+                                  data-result-key={game.releaseName || game.id}
                                   data-result-index={rowGroup.index * cardCount + offset}
                                   onKeyDown={(event) =>
                                     navigateResults(event, rowGroup.index * cardCount + offset)
@@ -3702,6 +3774,7 @@ const GamesView: React.FC<GamesViewProps> = ({ onBackToDevices, onTransfers, onS
                                   }}
                                   tabIndex={0}
                                   onClick={() => openRow(row)}
+                                  data-result-key={row.original.releaseName || row.original.id}
                                   data-result-index={virtualRow.index}
                                   onKeyDown={(event) => navigateResults(event, virtualRow.index)}
                                   onContextMenu={(e) => {

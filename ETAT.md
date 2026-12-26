@@ -18,3 +18,9 @@
 - Quest USB constaté avec VR CyberDeck actif. e11–e16 restent en revue pour les essais matériels. Le déploiement historique e18 est conservé et cette passe livre le renderer compilé.
 
 - **Passe Cappasoft + feedback Éric V1 (26 déc. 11:39-11:42)** : commit `3e3d22e` (rapport `_bmad-output/audit-design-cappasoft.md`, 108 tests, 16 captures `_bmad-output/recette-design/`) : icônes Lucide, cartes refaites, tri `S`/`1`–`5` en tableau et cartes, ErrorBoundary + tests, lien YouTube si vidéo absente, `UploadGamesDialog` refondu. AppImage reconstruite et redéployée à 11:42 (sha256 `a5e80d7d6068894e…`), relancée sur winpitoune : `Loaded 3085 games`, capture `_bmad-output/recette-design/winpitoune-v2-cartes.png`. Restent : animations en cascade/sortie, fiche legacy, essais matériels e11-e16.
+
+## Retour V2 — portails et mouvement
+
+- Options Cartes/Tableau et menu Fluent vérifiés dans Chromium avec portail de hauteur nulle, et captures des listes et dialogues. Marge grille de 8 px, focus et dernier résultat vérifiés.
+- Tri animé, bascule et thème en fondu, fiche glissée, animations courtes neutralisées en mouvement réduit. Recherche à 33,5 ms p95, tri à 17,7 ms p95, bascule Cartes à 66,6 ms sur IPC simulé.
+- Rapport et preuves dans `_bmad-output/recette-v2/`. Typecheck, lint, 108 tests et build renderer verts. Déploiement V2 existant conservé.

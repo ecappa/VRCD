@@ -1,3 +1,4 @@
+import { transitionView } from '../design/motion'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { FluentProvider, teamsDarkTheme, teamsLightTheme } from '@fluentui/react-components'
 import {
@@ -158,6 +159,9 @@ function AutoConnect(): null {
 
 function Shell(): React.JSX.Element {
   const [view, setView] = useState<View>('catalog')
+  const navigate = (next: View): void => {
+    if (next !== view) transitionView(() => setView(next))
+  }
   const [transferTab, setTransferTab] = useState<'downloads' | 'uploads'>('downloads')
   const [credits, setCredits] = useState(false)
   const { isReady } = useDependency()
@@ -177,7 +181,7 @@ function Shell(): React.JSX.Element {
           {navigation.map(({ id, fr, en, Icon }) => (
             <button
               key={id}
-              onClick={() => setView(id)}
+              onClick={() => navigate(id)}
               aria-current={view === id ? 'page' : undefined}
               aria-label={t(fr, en)}
               title={t(fr, en)}
@@ -200,16 +204,16 @@ function Shell(): React.JSX.Element {
         <header className="sd-heading">
           <h1>{t(item.fr, item.en)}</h1>
         </header>
-        {isReady && <DownloadStorageWarning onOpenSettings={() => setView('settings')} />}
+        {isReady && <DownloadStorageWarning onOpenSettings={() => navigate('settings')} />}
         <div className={view === 'catalog' ? 'sd-view sd-catalog' : 'sd-view sd-page'}>
           <Suspense fallback={<DependencyState />}>
             {!isReady && view !== 'settings' && <DependencyState />}
             {isReady && view === 'catalog' && (
               <ErrorBoundary>
                 <GamesView
-                  onBackToDevices={() => setView('device')}
-                  onTransfers={() => setView('transfers')}
-                  onSettings={() => setView('settings')}
+                  onBackToDevices={() => navigate('device')}
+                  onTransfers={() => navigate('transfers')}
+                  onSettings={() => navigate('settings')}
                 />
               </ErrorBoundary>
             )}
@@ -230,13 +234,13 @@ function Shell(): React.JSX.Element {
                   </button>
                 </div>
                 {transferTab === 'downloads' ? (
-                  <DownloadsView onClose={() => setView('catalog')} />
+                  <DownloadsView onClose={() => navigate('catalog')} />
                 ) : (
                   <UploadsView />
                 )}
               </>
             )}
-            {isReady && view === 'device' && <DeviceList onSkip={() => setView('catalog')} />}
+            {isReady && view === 'device' && <DeviceList onSkip={() => navigate('catalog')} />}
             {isReady && view === 'backups' && <BackupPanel />}
             {view === 'settings' && <Settings />}
             {view === 'settings' && new URLSearchParams(window.location.search).has('gallery') && (
