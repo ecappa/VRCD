@@ -43,3 +43,7 @@ Le code de `src/main/`, `src/preload/` et `src/shared/` correspond au checkout d
 - `out/renderer/index.html` et `out/renderer/assets/` contiennent le renderer compilé. La [recette locale](recette/README.md) fournit le démarrage Chromium avec IPC simulé.
 - Éric et OpenCode prennent en charge e18, le paquet hybride AppImage et le déploiement sur winpitoune. Ce mandat renderer n’a réalisé aucun lancement ni modification sur cet hôte.
 - Relecture indépendante Orca encore attendue. Le mandat interdisait de démarrer un autre worker. Le tableau local `suivi-sitedeck/suivi.html` a été mis à jour via son générateur.
+
+## Paquet hybride et déploiement (e18, réalisé par Éric/OpenCode)
+
+Voir [e18-paquet-hybride.md](e18-paquet-hybride.md) : `scripts/package-hybrid.sh` injecte `out/renderer/` dans l'AppImage officielle v2.2.0 (moteur intact, offset runtime 188392 conservé), l'AppImage `SideDeck-1.0.0-x86_64.AppImage` est déployée dans `winpitoune:/home/eric/Applications/sidedeck/` avec un data isolé, et le catalogue réel charge **3 085 jeux** (`_bmad-output/recette/winpitoune-catalogue-reel.png`). VR CyberDeck en cours n'a pas été touché.
