@@ -16,3 +16,5 @@
 - 108 tests Vitest passent. Lint à zéro erreur, 27 avertissements. Build renderer vert. p95 de recherche à 34,7 ms sur catalogue synthétique.
 - L’effacement après tri n’a pas été reproduit sur le build de référence avec IPC simulé. Les nouveaux contrôles de tri ont été testés en tableau et en cartes.
 - Quest USB constaté avec VR CyberDeck actif. e11–e16 restent en revue pour les essais matériels. Le déploiement historique e18 est conservé et cette passe livre le renderer compilé.
+
+- **Passe Cappasoft + feedback Éric V1 (26 déc. 11:39-11:42)** : commit `3e3d22e` (rapport `_bmad-output/audit-design-cappasoft.md`, 108 tests, 16 captures `_bmad-output/recette-design/`) : icônes Lucide, cartes refaites, tri `S`/`1`–`5` en tableau et cartes, ErrorBoundary + tests, lien YouTube si vidéo absente, `UploadGamesDialog` refondu. AppImage reconstruite et redéployée à 11:42 (sha256 `a5e80d7d6068894e…`), relancée sur winpitoune : `Loaded 3085 games`, capture `_bmad-output/recette-design/winpitoune-v2-cartes.png`. Restent : animations en cascade/sortie, fiche legacy, essais matériels e11-e16.
